@@ -4,7 +4,7 @@
   "source": {
     "origin": "https://tow.whfb.app",
     "url": "https://tow.whfb.app/sitemap/armies",
-    "checkedAt": "2026-11-30T17:27:51.047Z",
+    "checkedAt": "2026-12-07T17:35:10.202Z",
     "verificationStatus": "source-indexed",
     "sourceVersion": null,
     "method": "single bounded public HTML sitemap fetch; army and unit titles/URLs only"
@@ -12,8 +12,8 @@
   "scope": "Army pages and unit pages in the public Armies sitemap; no implied unit-to-army membership",
   "counts": {
     "armies": 19,
-    "units": 581,
-    "entries": 600,
+    "units": 583,
+    "entries": 602,
     "ambiguousNames": 0
   },
   "sections": [
@@ -23,7 +23,7 @@
     },
     {
       "name": "Unit Index",
-      "count": 581
+      "count": 583
     }
   ],
   "entries": [
@@ -2162,6 +2162,26 @@
       "name": "Galrauch",
       "url": "https://tow.whfb.app/unit/galrauch",
       "path": "/unit/galrauch",
+      "kind": "unit",
+      "section": "Unit Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "army-ref:/unit/gargantuan-treeman",
+      "name": "Gargantuan Treeman",
+      "url": "https://tow.whfb.app/unit/gargantuan-treeman",
+      "path": "/unit/gargantuan-treeman",
+      "kind": "unit",
+      "section": "Unit Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "army-ref:/unit/gargantuan-treeman-ancient",
+      "name": "Gargantuan Treeman Ancient",
+      "url": "https://tow.whfb.app/unit/gargantuan-treeman-ancient",
+      "path": "/unit/gargantuan-treeman-ancient",
       "kind": "unit",
       "section": "Unit Index",
       "verificationStatus": "source-indexed",
