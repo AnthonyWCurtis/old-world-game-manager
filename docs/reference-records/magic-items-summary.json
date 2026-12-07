@@ -2,20 +2,20 @@
   "schemaVersion": 1,
   "collectionType": "source-reference-summary",
   "sourceUrl": "https://tow.whfb.app/sitemap/magic-items",
-  "checkedAt": "2026-11-30T17:34:13.959Z",
+  "checkedAt": "2026-12-07T17:41:34.021Z",
   "verificationStatus": "source-indexed",
-  "types": 71,
-  "itemsAndAbilities": 768,
-  "entries": 839,
+  "types": 73,
+  "itemsAndAbilities": 796,
+  "entries": 869,
   "ambiguousNames": 0,
   "sections": [
     {
       "name": "Type Index",
-      "count": 71
+      "count": 73
     },
     {
       "name": "Item(/Ability) Index",
-      "count": 768
+      "count": 796
     }
   ],
   "sampleEntries": [

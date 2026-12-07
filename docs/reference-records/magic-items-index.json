@@ -4,26 +4,26 @@
   "source": {
     "origin": "https://tow.whfb.app",
     "url": "https://tow.whfb.app/sitemap/magic-items",
-    "checkedAt": "2026-11-30T17:34:13.959Z",
+    "checkedAt": "2026-12-07T17:41:34.021Z",
     "verificationStatus": "source-indexed",
     "sourceVersion": null,
     "method": "single bounded public sitemap HTML fetch; titles and source URLs only"
   },
   "scope": "Type Index and Item(/Ability) Index links; no inferred type assignments, points, faction eligibility or item effects",
   "counts": {
-    "types": 71,
-    "itemsAndAbilities": 768,
-    "entries": 839,
+    "types": 73,
+    "itemsAndAbilities": 796,
+    "entries": 869,
     "ambiguousNames": 0
   },
   "sections": [
     {
       "name": "Type Index",
-      "count": 71
+      "count": 73
     },
     {
       "name": "Item(/Ability) Index",
-      "count": 768
+      "count": 796
     }
   ],
   "entries": [
@@ -82,6 +82,16 @@
       "name": "Big Names",
       "url": "https://tow.whfb.app/magic-items/big-names",
       "path": "/magic-items/big-names",
+      "kind": "type",
+      "section": "Type Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-items/blessings-of-the-elder-wood",
+      "name": "Blessings of the Elder Wood",
+      "url": "https://tow.whfb.app/magic-items/blessings-of-the-elder-wood",
+      "path": "/magic-items/blessings-of-the-elder-wood",
       "kind": "type",
       "section": "Type Index",
       "verificationStatus": "source-indexed",
@@ -382,6 +392,16 @@
       "name": "Infamous Origins",
       "url": "https://tow.whfb.app/magic-items/infamous-origins",
       "path": "/magic-items/infamous-origins",
+      "kind": "type",
+      "section": "Type Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-items/the-kinbands-of-athel-loren",
+      "name": "The Kinbands of Athel Loren",
+      "url": "https://tow.whfb.app/magic-items/the-kinbands-of-athel-loren",
+      "path": "/magic-items/the-kinbands-of-athel-loren",
       "kind": "type",
       "section": "Type Index",
       "verificationStatus": "source-indexed",
@@ -1008,10 +1028,40 @@
       "alternateNames": []
     },
     {
+      "id": "magic-item-ref:/magic-item/the-armour-of-dust",
+      "name": "The Armour of Dust",
+      "url": "https://tow.whfb.app/magic-item/the-armour-of-dust",
+      "path": "/magic-item/the-armour-of-dust",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-armour-of-fate",
+      "name": "The Armour of Fate",
+      "url": "https://tow.whfb.app/magic-item/the-armour-of-fate",
+      "path": "/magic-item/the-armour-of-fate",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "magic-item-ref:/magic-item/armour-of-fortune",
       "name": "Armour of Fortune",
       "url": "https://tow.whfb.app/magic-item/armour-of-fortune",
       "path": "/magic-item/armour-of-fortune",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-armour-of-jet",
+      "name": "The Armour of Jet*",
+      "url": "https://tow.whfb.app/magic-item/the-armour-of-jet",
+      "path": "/magic-item/the-armour-of-jet",
       "kind": "item-or-ability",
       "section": "Item(/Ability) Index",
       "verificationStatus": "source-indexed",
@@ -1192,6 +1242,16 @@
       "name": "Aura of Quetzl",
       "url": "https://tow.whfb.app/magic-item/aura-of-quetzl",
       "path": "/magic-item/aura-of-quetzl",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-axe-of-abandon",
+      "name": "The Axe of Abandon",
+      "url": "https://tow.whfb.app/magic-item/the-axe-of-abandon",
+      "path": "/magic-item/the-axe-of-abandon",
       "kind": "item-or-ability",
       "section": "Item(/Ability) Index",
       "verificationStatus": "source-indexed",
@@ -1598,6 +1658,16 @@
       "alternateNames": []
     },
     {
+      "id": "magic-item-ref:/magic-item/the-banner-of-the-resolute-dead",
+      "name": "The Banner of the Resolute Dead",
+      "url": "https://tow.whfb.app/magic-item/the-banner-of-the-resolute-dead",
+      "path": "/magic-item/the-banner-of-the-resolute-dead",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "magic-item-ref:/magic-item/banner-of-the-steadfast",
       "name": "Banner of the Steadfast",
       "url": "https://tow.whfb.app/magic-item/banner-of-the-steadfast",
@@ -1682,6 +1752,16 @@
       "name": "The Banner of Xen Wun",
       "url": "https://tow.whfb.app/magic-item/the-banner-of-xen-wun",
       "path": "/magic-item/the-banner-of-xen-wun",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/barrow-dirt",
+      "name": "Barrow-dirt",
+      "url": "https://tow.whfb.app/magic-item/barrow-dirt",
+      "path": "/magic-item/barrow-dirt",
       "kind": "item-or-ability",
       "section": "Item(/Ability) Index",
       "verificationStatus": "source-indexed",
@@ -1998,6 +2078,46 @@
       "alternateNames": []
     },
     {
+      "id": "magic-item-ref:/magic-item/blessings-of-the-ash",
+      "name": "Blessings of the Ash",
+      "url": "https://tow.whfb.app/magic-item/blessings-of-the-ash",
+      "path": "/magic-item/blessings-of-the-ash",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/blessings-of-the-oak",
+      "name": "Blessings of the Oak",
+      "url": "https://tow.whfb.app/magic-item/blessings-of-the-oak",
+      "path": "/magic-item/blessings-of-the-oak",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/blessings-of-the-willow",
+      "name": "Blessings of the Willow",
+      "url": "https://tow.whfb.app/magic-item/blessings-of-the-willow",
+      "path": "/magic-item/blessings-of-the-willow",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/blessings-of-the-yew",
+      "name": "Blessings of the Yew",
+      "url": "https://tow.whfb.app/magic-item/blessings-of-the-yew",
+      "path": "/magic-item/blessings-of-the-yew",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "magic-item-ref:/magic-item/blight-tipped-arrows",
       "name": "Blight-Tipped Arrows*",
       "url": "https://tow.whfb.app/magic-item/blight-tipped-arrows",
@@ -2162,6 +2282,26 @@
       "name": "Breath of Hashut",
       "url": "https://tow.whfb.app/magic-item/breath-of-hashut",
       "path": "/magic-item/breath-of-hashut",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-briar-bow",
+      "name": "The Briar-bow",
+      "url": "https://tow.whfb.app/magic-item/the-briar-bow",
+      "path": "/magic-item/the-briar-bow",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-bronze-shield",
+      "name": "The Bronze Shield",
+      "url": "https://tow.whfb.app/magic-item/the-bronze-shield",
+      "path": "/magic-item/the-bronze-shield",
       "kind": "item-or-ability",
       "section": "Item(/Ability) Index",
       "verificationStatus": "source-indexed",
@@ -2528,6 +2668,16 @@
       "alternateNames": []
     },
     {
+      "id": "magic-item-ref:/magic-item/the-crown-of-fury",
+      "name": "The Crown of Fury",
+      "url": "https://tow.whfb.app/magic-item/the-crown-of-fury",
+      "path": "/magic-item/the-crown-of-fury",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "magic-item-ref:/magic-item/crown-of-horns-beastmen",
       "name": "Crown of Horns (Beastmen)",
       "url": "https://tow.whfb.app/magic-item/crown-of-horns-beastmen",
@@ -2572,6 +2722,16 @@
       "name": "Crown of the Damned",
       "url": "https://tow.whfb.app/magic-item/crown-of-the-damned",
       "path": "/magic-item/crown-of-the-damned",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/crude-canopics",
+      "name": "Crude Canopics*",
+      "url": "https://tow.whfb.app/magic-item/crude-canopics",
+      "path": "/magic-item/crude-canopics",
       "kind": "item-or-ability",
       "section": "Item(/Ability) Index",
       "verificationStatus": "source-indexed",
@@ -3448,6 +3608,16 @@
       "alternateNames": []
     },
     {
+      "id": "magic-item-ref:/magic-item/the-flaming-sword",
+      "name": "The Flaming Sword",
+      "url": "https://tow.whfb.app/magic-item/the-flaming-sword",
+      "path": "/magic-item/the-flaming-sword",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "magic-item-ref:/magic-item/the-flayed-hauberk",
       "name": "The Flayed Hauberk",
       "url": "https://tow.whfb.app/magic-item/the-flayed-hauberk",
@@ -4108,6 +4278,16 @@
       "alternateNames": []
     },
     {
+      "id": "magic-item-ref:/magic-item/helmcutter",
+      "name": "Helmcutter",
+      "url": "https://tow.whfb.app/magic-item/helmcutter",
+      "path": "/magic-item/helmcutter",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "magic-item-ref:/magic-item/hide-of-the-cold-ones",
       "name": "Hide of the Cold Ones",
       "url": "https://tow.whfb.app/magic-item/hide-of-the-cold-ones",
@@ -4502,6 +4682,66 @@
       "name": "Judgement",
       "url": "https://tow.whfb.app/magic-item/judgement",
       "path": "/magic-item/judgement",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-kinbands-of-argwylon",
+      "name": "The Kinbands of Argwylon",
+      "url": "https://tow.whfb.app/magic-item/the-kinbands-of-argwylon",
+      "path": "/magic-item/the-kinbands-of-argwylon",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-kinbands-of-atylwyth",
+      "name": "The Kinbands of Atylwyth",
+      "url": "https://tow.whfb.app/magic-item/the-kinbands-of-atylwyth",
+      "path": "/magic-item/the-kinbands-of-atylwyth",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-kinbands-of-cavaroc",
+      "name": "The Kinbands of Cavaroc",
+      "url": "https://tow.whfb.app/magic-item/the-kinbands-of-cavaroc",
+      "path": "/magic-item/the-kinbands-of-cavaroc",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-kinbands-of-cythral",
+      "name": "The Kinbands of Cythral",
+      "url": "https://tow.whfb.app/magic-item/the-kinbands-of-cythral",
+      "path": "/magic-item/the-kinbands-of-cythral",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-kinbands-of-modryn",
+      "name": "The Kinbands of Modryn",
+      "url": "https://tow.whfb.app/magic-item/the-kinbands-of-modryn",
+      "path": "/magic-item/the-kinbands-of-modryn",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-kinbands-of-torgovann",
+      "name": "The Kinbands of Torgovann",
+      "url": "https://tow.whfb.app/magic-item/the-kinbands-of-torgovann",
+      "path": "/magic-item/the-kinbands-of-torgovann",
       "kind": "item-or-ability",
       "section": "Item(/Ability) Index",
       "verificationStatus": "source-indexed",
@@ -5138,10 +5378,30 @@
       "alternateNames": []
     },
     {
+      "id": "magic-item-ref:/magic-item/moritheins-magnifier",
+      "name": "Morithein's Magnifier",
+      "url": "https://tow.whfb.app/magic-item/moritheins-magnifier",
+      "path": "/magic-item/moritheins-magnifier",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "magic-item-ref:/magic-item/morning-star-of-fracasse",
       "name": "Morning Star of Fracasse",
       "url": "https://tow.whfb.app/magic-item/morning-star-of-fracasse",
       "path": "/magic-item/morning-star-of-fracasse",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-mouldering-banner",
+      "name": "The Mouldering Banner",
+      "url": "https://tow.whfb.app/magic-item/the-mouldering-banner",
+      "path": "/magic-item/the-mouldering-banner",
       "kind": "item-or-ability",
       "section": "Item(/Ability) Index",
       "verificationStatus": "source-indexed",
@@ -5232,6 +5492,16 @@
       "name": "Obsidian Lodestone*",
       "url": "https://tow.whfb.app/magic-item/obsidian-lodestone",
       "path": "/magic-item/obsidian-lodestone",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-obsidian-pendant",
+      "name": "The Obsidian Pendant",
+      "url": "https://tow.whfb.app/magic-item/the-obsidian-pendant",
+      "path": "/magic-item/the-obsidian-pendant",
       "kind": "item-or-ability",
       "section": "Item(/Ability) Index",
       "verificationStatus": "source-indexed",
@@ -5362,6 +5632,16 @@
       "name": "Padded Hauberk",
       "url": "https://tow.whfb.app/magic-item/padded-hauberk",
       "path": "/magic-item/padded-hauberk",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-pariah-stone",
+      "name": "The Pariah Stone",
+      "url": "https://tow.whfb.app/magic-item/the-pariah-stone",
+      "path": "/magic-item/the-pariah-stone",
       "kind": "item-or-ability",
       "section": "Item(/Ability) Index",
       "verificationStatus": "source-indexed",
@@ -5752,6 +6032,16 @@
       "name": "Ring of Taal",
       "url": "https://tow.whfb.app/magic-item/ring-of-taal",
       "path": "/magic-item/ring-of-taal",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/robes-of-phakth",
+      "name": "Robes of Phakth",
+      "url": "https://tow.whfb.app/magic-item/robes-of-phakth",
+      "path": "/magic-item/robes-of-phakth",
       "kind": "item-or-ability",
       "section": "Item(/Ability) Index",
       "verificationStatus": "source-indexed",
@@ -7672,6 +7962,16 @@
       "name": "Tome of Midnight",
       "url": "https://tow.whfb.app/magic-item/tome-of-midnight",
       "path": "/magic-item/tome-of-midnight",
+      "kind": "item-or-ability",
+      "section": "Item(/Ability) Index",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "magic-item-ref:/magic-item/the-tome-of-oppression",
+      "name": "The Tome of Oppression",
+      "url": "https://tow.whfb.app/magic-item/the-tome-of-oppression",
+      "path": "/magic-item/the-tome-of-oppression",
       "kind": "item-or-ability",
       "section": "Item(/Ability) Index",
       "verificationStatus": "source-indexed",
