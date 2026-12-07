@@ -4,7 +4,7 @@
   "source": {
     "origin": "https://tow.whfb.app",
     "url": "https://tow.whfb.app/sitemap/rules",
-    "checkedAt": "2026-11-30T17:23:19.623Z",
+    "checkedAt": "2026-12-07T17:29:32.626Z",
     "verificationStatus": "source-indexed",
     "method": "single bounded public HTML sitemap fetch; titles and links only",
     "sourceVersion": null
@@ -12,27 +12,27 @@
   "scope": "All entries published in the rules sitemap, including gameplay, special rules, equipment and other linked rule/reference pages",
   "counts": {
     "sections": 32,
-    "entries": 1833,
+    "entries": 1857,
     "ambiguousNames": 1
   },
   "categories": {
-    "battle-march": 45,
-    "battlefield-terrain": 37,
+    "battle-march": 49,
+    "battlefield-terrain": 42,
     "campaign-battles": 12,
     "characters": 46,
     "command-groups": 25,
     "forming-units": 6,
     "general-principles": 17,
     "magic": 60,
-    "magic-items": 71,
+    "magic-items": 73,
     "matched-play": 71,
     "model-and-unit-facing": 2,
     "model-profiles": 27,
     "movement-in-detail": 60,
-    "narrative-battles": 37,
+    "narrative-battles": 38,
     "overview-of-the-game": 6,
     "removing-casualties": 5,
-    "special-rules": 652,
+    "special-rules": 659,
     "the-combat-phase": 86,
     "the-lores-of-magic": 31,
     "the-movement-phase": 19,
@@ -44,9 +44,9 @@
     "troop-types-in-detail": 40,
     "unusual-formations": 25,
     "war-machines": 18,
-    "warhammer-armies": 79,
+    "warhammer-armies": 81,
     "warhammer-battles": 27,
-    "weapons-of-war": 265
+    "weapons-of-war": 268
   },
   "sections": [
     {
@@ -563,6 +563,15 @@
       "alternateNames": []
     },
     {
+      "id": "rule-ref:/battlefield-terrain/ancient-seats-of-power",
+      "name": "Ancient Seats of Power",
+      "url": "https://tow.whfb.app/battlefield-terrain/ancient-seats-of-power",
+      "path": "/battlefield-terrain/ancient-seats-of-power",
+      "categoryPath": "battlefield-terrain",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "rule-ref:/special-rules/ancient-sorcery",
       "name": "Ancient Sorcery",
       "url": "https://tow.whfb.app/special-rules/ancient-sorcery",
@@ -658,6 +667,15 @@
       "url": "https://tow.whfb.app/special-rules/arcane-vassal",
       "path": "/special-rules/arcane-vassal",
       "categoryPath": "special-rules",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/battle-march/the-arch-hierophant",
+      "name": "The Arch Hierophant",
+      "url": "https://tow.whfb.app/battle-march/the-arch-hierophant",
+      "path": "/battle-march/the-arch-hierophant",
+      "categoryPath": "battle-march",
       "verificationStatus": "source-indexed",
       "alternateNames": []
     },
@@ -1112,6 +1130,15 @@
       "alternateNames": []
     },
     {
+      "id": "rule-ref:/warhammer-armies/barrow-kingdoms",
+      "name": "Barrow Kingdoms",
+      "url": "https://tow.whfb.app/warhammer-armies/barrow-kingdoms",
+      "path": "/warhammer-armies/barrow-kingdoms",
+      "categoryPath": "warhammer-armies",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "rule-ref:/the-combat-phase/base-contact",
       "name": "Base Contact",
       "url": "https://tow.whfb.app/the-combat-phase/base-contact",
@@ -1211,6 +1238,15 @@
       "alternateNames": []
     },
     {
+      "id": "rule-ref:/narrative-battles/the-battle-of-crystal-mere",
+      "name": "The Battle of Crystal Mere",
+      "url": "https://tow.whfb.app/narrative-battles/the-battle-of-crystal-mere",
+      "path": "/narrative-battles/the-battle-of-crystal-mere",
+      "categoryPath": "narrative-battles",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "rule-ref:/narrative-battles/the-battle-of-fort-nordenschloss",
       "name": "The Battle of Fort Nordenschloss",
       "url": "https://tow.whfb.app/narrative-battles/the-battle-of-fort-nordenschloss",
@@ -1261,6 +1297,15 @@
       "url": "https://tow.whfb.app/characters/the-battle-standard-bearer-model",
       "path": "/characters/the-battle-standard-bearer-model",
       "categoryPath": "characters",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/special-rules/battle-wizards",
+      "name": "Battle Wizards",
+      "url": "https://tow.whfb.app/special-rules/battle-wizards",
+      "path": "/special-rules/battle-wizards",
+      "categoryPath": "special-rules",
       "verificationStatus": "source-indexed",
       "alternateNames": []
     },
@@ -1594,6 +1639,15 @@
       "url": "https://tow.whfb.app/special-rules/blessings-of-khaine",
       "path": "/special-rules/blessings-of-khaine",
       "categoryPath": "special-rules",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/magic-items/blessings-of-the-elder-wood",
+      "name": "Blessings of the Elder Wood",
+      "url": "https://tow.whfb.app/magic-items/blessings-of-the-elder-wood",
+      "path": "/magic-items/blessings-of-the-elder-wood",
+      "categoryPath": "magic-items",
       "verificationStatus": "source-indexed",
       "alternateNames": []
     },
@@ -2458,6 +2512,15 @@
       "url": "https://tow.whfb.app/special-rules/champions-of-chrace",
       "path": "/special-rules/champions-of-chrace",
       "categoryPath": "special-rules",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/battle-march/champions-of-nehekara",
+      "name": "Champions of Nehekara",
+      "url": "https://tow.whfb.app/battle-march/champions-of-nehekara",
+      "path": "/battle-march/champions-of-nehekara",
+      "categoryPath": "battle-march",
       "verificationStatus": "source-indexed",
       "alternateNames": []
     },
@@ -4127,6 +4190,15 @@
       "alternateNames": []
     },
     {
+      "id": "rule-ref:/special-rules/deepwood-ambush",
+      "name": "Deepwood Ambush",
+      "url": "https://tow.whfb.app/special-rules/deepwood-ambush",
+      "path": "/special-rules/deepwood-ambush",
+      "categoryPath": "special-rules",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "rule-ref:/special-rules/deepwood-coven",
       "name": "Deepwood Coven",
       "url": "https://tow.whfb.app/special-rules/deepwood-coven",
@@ -4928,6 +5000,24 @@
       "alternateNames": []
     },
     {
+      "id": "rule-ref:/battlefield-terrain/enchanted-terrain",
+      "name": "Enchanted Terrain",
+      "url": "https://tow.whfb.app/battlefield-terrain/enchanted-terrain",
+      "path": "/battlefield-terrain/enchanted-terrain",
+      "categoryPath": "battlefield-terrain",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/battlefield-terrain/enchanted-terrain-table",
+      "name": "Enchanted Terrain Table",
+      "url": "https://tow.whfb.app/battlefield-terrain/enchanted-terrain-table",
+      "path": "/battlefield-terrain/enchanted-terrain-table",
+      "categoryPath": "battlefield-terrain",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "rule-ref:/magic/enchantment",
       "name": "Enchantment",
       "url": "https://tow.whfb.app/magic/enchantment",
@@ -5572,6 +5662,15 @@
       "url": "https://tow.whfb.app/weapons-of-war/filth-encrusted-talons",
       "path": "/weapons-of-war/filth-encrusted-talons",
       "categoryPath": "weapons-of-war",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/special-rules/finest-charioteers",
+      "name": "Finest Charioteers",
+      "url": "https://tow.whfb.app/special-rules/finest-charioteers",
+      "path": "/special-rules/finest-charioteers",
+      "categoryPath": "special-rules",
       "verificationStatus": "source-indexed",
       "alternateNames": []
     },
@@ -7196,6 +7295,15 @@
       "alternateNames": []
     },
     {
+      "id": "rule-ref:/battle-march/the-heralds-of-kings",
+      "name": "The Heralds of Kings",
+      "url": "https://tow.whfb.app/battle-march/the-heralds-of-kings",
+      "path": "/battle-march/the-heralds-of-kings",
+      "categoryPath": "battle-march",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "rule-ref:/special-rules/herdstones",
       "name": "Herdstones",
       "url": "https://tow.whfb.app/special-rules/herdstones",
@@ -7448,6 +7556,15 @@
       "alternateNames": []
     },
     {
+      "id": "rule-ref:/special-rules/honour-thy-king",
+      "name": "Honour Thy King",
+      "url": "https://tow.whfb.app/special-rules/honour-thy-king",
+      "path": "/special-rules/honour-thy-king",
+      "categoryPath": "special-rules",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "rule-ref:/weapons-of-war/hooked-halberd",
       "name": "Hooked Halberd",
       "url": "https://tow.whfb.app/weapons-of-war/hooked-halberd",
@@ -7538,6 +7655,15 @@
       "alternateNames": []
     },
     {
+      "id": "rule-ref:/battlefield-terrain/how-to-use-enchanted-terrain",
+      "name": "How To Use Enchanted Terrain",
+      "url": "https://tow.whfb.app/battlefield-terrain/how-to-use-enchanted-terrain",
+      "path": "/battlefield-terrain/how-to-use-enchanted-terrain",
+      "categoryPath": "battlefield-terrain",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "rule-ref:/special-rules/howdah",
       "name": "Howdah",
       "url": "https://tow.whfb.app/special-rules/howdah",
@@ -7551,6 +7677,15 @@
       "name": "Huge Gob",
       "url": "https://tow.whfb.app/weapons-of-war/huge-gob",
       "path": "/weapons-of-war/huge-gob",
+      "categoryPath": "weapons-of-war",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/weapons-of-war/huge-oaken-fists",
+      "name": "Huge Oaken Fists",
+      "url": "https://tow.whfb.app/weapons-of-war/huge-oaken-fists",
+      "path": "/weapons-of-war/huge-oaken-fists",
       "categoryPath": "weapons-of-war",
       "verificationStatus": "source-indexed",
       "alternateNames": []
@@ -8101,6 +8236,15 @@
       "url": "https://tow.whfb.app/special-rules/killing-blow",
       "path": "/special-rules/killing-blow",
       "categoryPath": "special-rules",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/magic-items/the-kinbands-of-athel-loren",
+      "name": "The Kinbands of Athel Loren",
+      "url": "https://tow.whfb.app/magic-items/the-kinbands-of-athel-loren",
+      "path": "/magic-items/the-kinbands-of-athel-loren",
+      "categoryPath": "magic-items",
       "verificationStatus": "source-indexed",
       "alternateNames": []
     },
@@ -9032,6 +9176,15 @@
       "alternateNames": []
     },
     {
+      "id": "rule-ref:/battlefield-terrain/the-magic-of-the-natural-world",
+      "name": "The Magic of the Natural World",
+      "url": "https://tow.whfb.app/battlefield-terrain/the-magic-of-the-natural-world",
+      "path": "/battlefield-terrain/the-magic-of-the-natural-world",
+      "categoryPath": "battlefield-terrain",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "rule-ref:/special-rules/magic-resistance",
       "name": "Magic Resistance (-X)",
       "url": "https://tow.whfb.app/special-rules/magic-resistance",
@@ -9649,6 +9802,15 @@
       "url": "https://tow.whfb.app/general-principles/modifying-dice-rolls",
       "path": "/general-principles/modifying-dice-rolls",
       "categoryPath": "general-principles",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/battle-march/the-mondidier-pass",
+      "name": "The Mondidier Pass",
+      "url": "https://tow.whfb.app/battle-march/the-mondidier-pass",
+      "path": "/battle-march/the-mondidier-pass",
+      "categoryPath": "battle-march",
       "verificationStatus": "source-indexed",
       "alternateNames": []
     },
@@ -10351,6 +10513,15 @@
       "url": "https://tow.whfb.app/troop-types-in-detail/no-one-cares",
       "path": "/troop-types-in-detail/no-one-cares",
       "categoryPath": "troop-types-in-detail",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/special-rules/noble-cavalry",
+      "name": "Noble Cavalry",
+      "url": "https://tow.whfb.app/special-rules/noble-cavalry",
+      "path": "/special-rules/noble-cavalry",
+      "categoryPath": "special-rules",
       "verificationStatus": "source-indexed",
       "alternateNames": []
     },
@@ -12281,6 +12452,15 @@
       "alternateNames": []
     },
     {
+      "id": "rule-ref:/weapons-of-war/root-eruption",
+      "name": "Root Eruption",
+      "url": "https://tow.whfb.app/weapons-of-war/root-eruption",
+      "path": "/weapons-of-war/root-eruption",
+      "categoryPath": "weapons-of-war",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "rule-ref:/matched-play/round-1",
       "name": "Round 1",
       "url": "https://tow.whfb.app/matched-play/round-1",
@@ -12888,6 +13068,15 @@
       "name": "Settra's Champion",
       "url": "https://tow.whfb.app/special-rules/settras-champion",
       "path": "/special-rules/settras-champion",
+      "categoryPath": "special-rules",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/special-rules/shades-of-death",
+      "name": "Shades of Death",
+      "url": "https://tow.whfb.app/special-rules/shades-of-death",
+      "path": "/special-rules/shades-of-death",
       "categoryPath": "special-rules",
       "verificationStatus": "source-indexed",
       "alternateNames": []
@@ -13762,6 +13951,15 @@
       "url": "https://tow.whfb.app/special-rules/the-spirit-of-kurnous",
       "path": "/special-rules/the-spirit-of-kurnous",
       "categoryPath": "special-rules",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/warhammer-armies/spirits-of-the-forest",
+      "name": "Spirits of the Forest",
+      "url": "https://tow.whfb.app/warhammer-armies/spirits-of-the-forest",
+      "path": "/warhammer-armies/spirits-of-the-forest",
+      "categoryPath": "warhammer-armies",
       "verificationStatus": "source-indexed",
       "alternateNames": []
     },
@@ -15593,6 +15791,15 @@
       "alternateNames": []
     },
     {
+      "id": "rule-ref:/special-rules/vassals-of-the-great-land",
+      "name": "Vassals of the Great Land",
+      "url": "https://tow.whfb.app/special-rules/vassals-of-the-great-land",
+      "path": "/special-rules/vassals-of-the-great-land",
+      "categoryPath": "special-rules",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
       "id": "rule-ref:/special-rules/venerable",
       "name": "Venerable",
       "url": "https://tow.whfb.app/special-rules/venerable",
@@ -15993,6 +16200,15 @@
       "name": "Warpflame",
       "url": "https://tow.whfb.app/weapons-of-war/warpflame",
       "path": "/weapons-of-war/warpflame",
+      "categoryPath": "weapons-of-war",
+      "verificationStatus": "source-indexed",
+      "alternateNames": []
+    },
+    {
+      "id": "rule-ref:/weapons-of-war/warpflame-renegade",
+      "name": "Warpflame (Renegade)",
+      "url": "https://tow.whfb.app/weapons-of-war/warpflame-renegade",
+      "path": "/weapons-of-war/warpflame-renegade",
       "categoryPath": "weapons-of-war",
       "verificationStatus": "source-indexed",
       "alternateNames": []
