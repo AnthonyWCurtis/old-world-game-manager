@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "sourceOrigin": "https://tow.whfb.app",
-  "generatedAt": "2026-12-10T19:54:14.314Z",
+  "generatedAt": "2026-12-11T21:05:55.226Z",
   "note": "Model names and separately sourced wizard/printed armour facts only. No inferred army legality, equipment saves, or attack-specific saves.",
   "profiles": {
     "https://tow.whfb.app/unit/ancient-stegadon": {
@@ -930,7 +930,7 @@
       "url": "https://tow.whfb.app/unit/flamers-of-tzeentch",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -962,7 +962,7 @@
       "url": "https://tow.whfb.app/unit/galrauch",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1017,7 +1017,7 @@
       "url": "https://tow.whfb.app/unit/gnoblar-scraplauncher",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1044,7 +1044,7 @@
       "url": "https://tow.whfb.app/unit/goblin-oddgit",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1057,7 +1057,7 @@
       "url": "https://tow.whfb.app/unit/goblin-oddnob",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1070,7 +1070,7 @@
       "url": "https://tow.whfb.app/unit/goblin-wolf-chariot",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1113,7 +1113,7 @@
       "url": "https://tow.whfb.app/unit/gorebeast-chariot",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1140,7 +1140,7 @@
       "url": "https://tow.whfb.app/unit/great-bray-shaman",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1153,7 +1153,7 @@
       "url": "https://tow.whfb.app/unit/great-unclean-one",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1166,7 +1166,7 @@
       "url": "https://tow.whfb.app/unit/grey-seer",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1205,7 +1205,7 @@
       "url": "https://tow.whfb.app/unit/hellcannon",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1229,7 +1229,7 @@
       "url": "https://tow.whfb.app/unit/hellflayer-of-slaanesh",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1272,7 +1272,7 @@
       "url": "https://tow.whfb.app/unit/high-priest",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1317,7 +1317,7 @@
       "url": "https://tow.whfb.app/unit/iron-daemon",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1341,7 +1341,7 @@
       "url": "https://tow.whfb.app/unit/ironblaster",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1384,7 +1384,7 @@
       "url": "https://tow.whfb.app/unit/keeper-of-secrets",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1397,7 +1397,7 @@
       "url": "https://tow.whfb.app/unit/kharibdyss",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1421,7 +1421,7 @@
       "url": "https://tow.whfb.app/unit/khemrian-warsphinx",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1445,7 +1445,7 @@
       "url": "https://tow.whfb.app/unit/kralmaw-the-prophet-of-ruin",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-08T15:42:28.429Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1959,7 +1959,7 @@
       "url": "https://tow.whfb.app/unit/seeker-chariot-of-slaanesh",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -1986,7 +1986,7 @@
       "url": "https://tow.whfb.app/unit/settra-the-imperishable",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2013,7 +2013,7 @@
       "url": "https://tow.whfb.app/unit/shadowdancer",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2045,7 +2045,7 @@
       "url": "https://tow.whfb.app/unit/shugengan-general",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2061,7 +2061,7 @@
       "url": "https://tow.whfb.app/unit/shugengan-lord",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2112,7 +2112,7 @@
       "url": "https://tow.whfb.app/unit/skeleton-chariot",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2179,7 +2179,7 @@
       "url": "https://tow.whfb.app/unit/skink-chief",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2192,7 +2192,7 @@
       "url": "https://tow.whfb.app/unit/skink-priest",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2205,7 +2205,7 @@
       "url": "https://tow.whfb.app/unit/skull-cannon-of-khorne",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2229,7 +2229,7 @@
       "url": "https://tow.whfb.app/unit/sky-lantern",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2256,7 +2256,7 @@
       "url": "https://tow.whfb.app/unit/slann-mage-priest",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2269,7 +2269,7 @@
       "url": "https://tow.whfb.app/unit/slaughtermaster",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2282,7 +2282,7 @@
       "url": "https://tow.whfb.app/unit/snotling-pump-wagon",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2306,7 +2306,7 @@
       "url": "https://tow.whfb.app/unit/sorcerer-lord",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2319,7 +2319,7 @@
       "url": "https://tow.whfb.app/unit/sorcerer-prophet",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
@@ -2332,7 +2332,7 @@
       "url": "https://tow.whfb.app/unit/sorceress",
       "source": "tow.whfb.app",
       "schemaVersion": 2,
-      "sourceCheckedAt": "2026-12-07T15:46:13.156Z",
+      "sourceCheckedAt": "2026-12-11T21:05:55.226Z",
       "verificationStatus": "source-extracted",
       "models": [
         {
