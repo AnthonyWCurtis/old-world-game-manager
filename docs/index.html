@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0b1220">
   <meta name="description" content="Old World Companion V7 — a clear starting point for your Warhammer: The Old World army lists.">
   <title>Old World Companion V7</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b1220'/%3E%3Cpath d='M16 5 L19.5 12.5 L27.5 13.2 L21.3 18.4 L23.1 26.2 L16 21.9 L8.9 26.2 L10.7 18.4 L4.5 13.2 L12.5 12.5 Z' fill='%23d8b873'/%3E%3C/svg%3E">
   <style>
     :root {
       color-scheme: dark;
@@ -695,7 +696,21 @@
       margin: 0 0 12px;
     }
 
+    .entry-panel-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .entry-panel-points {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      color: var(--muted);
+    }
+
     .entry-panel-name {
+      min-width: 0;
       margin: 0;
       color: var(--gold-bright);
       font-family: Georgia, "Times New Roman", serif;
@@ -1343,6 +1358,7 @@
           </div>
           <p id="lookupStatus" class="lookup-status" role="status" hidden></p>
           <p id="skippedHeadingNotice" class="lookup-status" role="status" hidden></p>
+          <p id="armyPointsNotice" class="lookup-status" role="status" hidden></p>
           <p id="debugCopyStatus" class="lookup-status" role="status" hidden></p>
           <ol id="extractedEntries" class="entry-list" aria-label="Extracted army entries"></ol>
           <p id="noEntriesMessage" class="empty-state" role="status" hidden>No entries were recognised in the supported army sections.</p>
@@ -1428,6 +1444,7 @@
     const entryCount = document.getElementById("entryCount");
     const lookupStatus = document.getElementById("lookupStatus");
     let skippedHeadingNotice = document.getElementById("skippedHeadingNotice");
+    let armyPointsNotice = document.getElementById("armyPointsNotice");
     const noEntriesMessage = document.getElementById("noEntriesMessage");
     const formError = document.getElementById("formError");
     const clearButton = document.getElementById("clearButton");
@@ -1438,8 +1455,8 @@
     // the Load example button itself. Processing happens only through the
     // normal submit pipeline — never automatically on load.
     const EXAMPLE_ARMY_LIST = `===
-Twin Star of Avelorn [1995 pts]
-Warhammer: The Old World, High Elf Realms, Open War
+Twin Star of Avelorn [1997 pts]
+Warhammer: The Old World, High Elf Realms, Grand Melee + Combined Arms
 ===
 
 ++ Characters [1000 pts] ++
@@ -1464,11 +1481,11 @@ Archmage [500 pts]
 - Burning Blade
 - Talisman of Protection
 - Pure of Heart
-- High Magic
+- Battle Magic
 
-++ Core Units [566 pts] ++
+++ Core Units [568 pts] ++
 
-10 Silver Helms [283 pts]
+9 Silver Helms [284 pts]
 - Hand weapons
 - Lances
 - Hand weapons (Hooves)
@@ -1476,10 +1493,10 @@ Archmage [500 pts]
 - Barding
 - Shields
 - High Helm (champion) [Ring of Fury]
-- Standard bearer
+- Standard bearer [Monster Hunter’s Tapestry]
 - Musician
 
-10 Silver Helms [283 pts]
+9 Silver Helms [284 pts]
 - Hand weapons
 - Lances
 - Hand weapons (Hooves)
@@ -1487,7 +1504,7 @@ Archmage [500 pts]
 - Barding
 - Shields
 - High Helm (champion) [Ring of Fury]
-- Standard bearer
+- Standard bearer [Monster Hunter’s Tapestry]
 - Musician
 
 ++ Rare Units [429 pts] ++
@@ -3949,17 +3966,28 @@ Created with "Old World Builder"
 
       // Panel header FIRST (V7.11): entry name + quantity + pure
       // designations (General / Battle Standard Bearer with NO
-      // attachment sharing the selection). Points are never shown:
-      // the frozen parser discards them (known limitation).
+      // attachment sharing the selection). Imported points (Stage A)
+      // show only here in the expanded panel header row, right-aligned
+      // as imported — never in the collapsed toggle row, never divided
+      // per model, never in a functional colour.
       {
         const header = document.createElement("div");
         header.className = "entry-panel-header";
+        const headerRow = document.createElement("div");
+        headerRow.className = "entry-panel-header-row";
         const headerName = document.createElement("p");
         headerName.className = "entry-panel-name";
         const entryNameText = (entry && entry.name) || result.name || "";
         const headerQuantity = entry && entry.quantity ? `${entry.quantity} ` : "";
         headerName.textContent = `${headerQuantity}${toDisplayTitleCase(entryNameText)}`;
-        header.append(headerName);
+        headerRow.append(headerName);
+        if (entry && entry.points) {
+          const headerPoints = document.createElement("p");
+          headerPoints.className = "entry-panel-points";
+          headerPoints.textContent = `${entry.points} pts`;
+          headerRow.append(headerPoints);
+        }
+        header.append(headerRow);
         const headerCommandEntries = (resolvedOutcome && resolvedOutcome.commandSelections) || [];
         const pureDesignations = headerCommandEntries.filter((candidate) =>
           (candidate.kind === "general" || candidate.kind === "battle-standard-bearer")
@@ -5022,7 +5050,26 @@ Created with "Old World Builder"
       return exportOutcomesByIndex;
     }
 
-    function renderLookupOutcome(entries, lookupResults, lookupFailed, skippedHeadingCount) {
+    function renderPointsSummary(armyTotal, sectionPoints) {
+      if (!armyPointsNotice) {
+        return;
+      }
+      const parts = [];
+      if (armyTotal) {
+        parts.push(`Army total: ${armyTotal} pts`);
+      }
+      for (const item of (Array.isArray(sectionPoints) ? sectionPoints : [])) {
+        if (item && item.section && item.points) {
+          parts.push(`${item.section}: ${item.points} pts`);
+        }
+      }
+      const text = parts.join(" · ");
+      armyPointsNotice.hidden = text.length === 0;
+      armyPointsNotice.textContent = text;
+    }
+
+    function renderLookupOutcome(entries, lookupResults, lookupFailed, skippedHeadingCount, armyTotal, sectionPoints) {
+      renderPointsSummary(armyTotal, sectionPoints);
       if (!lookupStatus) {
         return;
       }
@@ -5075,7 +5122,7 @@ Created with "Old World Builder"
     // --- Copy All Debug Info (V7.08.1, Fast Mode) -------------------------
     // Built ONLY from existing lookup results + per-occurrence resolution
     // outcomes (never DOM scraping, no extra requests/resolver passes).
-    const APP_VERSION = "V7.10.4";
+    const APP_VERSION = "V7.11.1";
     const SOURCE_ORIGIN = "https://tow.whfb.app";
     function debugSourceUrl(result) {
       if (!result || typeof result.slug !== "string" || !result.slug) {
@@ -5109,11 +5156,19 @@ Created with "Old World Builder"
       return lines.join("\n");
     }
     function buildDebugExport(exportState, now) {
-      const { input, entries, lookupResults, sharedPools, retrievalStats, outcomesByIndex } = exportState;
+      const { input, entries, lookupResults, sharedPools, retrievalStats, outcomesByIndex, armyTotal, sectionPoints } = exportState;
       const lines = [];
       lines.push("# Old World Companion — Debug Info Export");
       lines.push("");
       lines.push(`- Application version: ${APP_VERSION}`);
+      if (armyTotal) {
+        lines.push(`- Army total (as imported): ${armyTotal} pts`);
+      }
+      for (const item of (Array.isArray(sectionPoints) ? sectionPoints : [])) {
+        if (item && item.section && item.points) {
+          lines.push(`- Section total (as imported): ${item.section} — ${item.points} pts`);
+        }
+      }
       lines.push(`- Exported: ${(now || new Date()).toISOString()}`);
       // Actual per-catalogue availability (not unit match status): prefer
       // per-result statuses; fall back to shared-pool presence, then honest
@@ -5161,6 +5216,9 @@ Created with "Old World Builder"
         const block = [];
         block.push(`### Occurrence ${(index + 1)}: ${entry.quantity ? `${entry.quantity} ` : ""}${entry.name} (${entry.section})`);
         block.push(`- Imported entry: ${entry.quantity ? `${entry.quantity} ` : ""}${entry.name} [${entry.section}]`);
+        if (entry.points) {
+          block.push(`- Imported points: ${entry.points} pts`);
+        }
         if (!result) {
           block.push("- Unit matching status: lookup-pending (no result)");
           block.push(`- Imported selections (${selections.length}):`);
@@ -5606,16 +5664,18 @@ Created with "Old World Builder"
       });
     }
 
-    function showCompanionPage(input, entries, lookupResults, lookupFailed, sharedPools, skippedHeadingCount) {
+    function showCompanionPage(input, entries, lookupResults, lookupFailed, sharedPools, skippedHeadingCount, armyTotal, sectionPoints) {
       const outcomesByIndex = renderExtractedEntries(entries, lookupResults, sharedPools);
       currentExportState = {
         input, entries, lookupResults: lookupResults || {},
         sharedPools: sharedPools || lookupSharedPools,
         retrievalStats: lookupFailed ? null : lookupRetrievalStats,
-        outcomesByIndex: outcomesByIndex || new Map()
+        outcomesByIndex: outcomesByIndex || new Map(),
+        armyTotal: armyTotal || null,
+        sectionPoints: Array.isArray(sectionPoints) ? sectionPoints : []
       };
       originalArmyList.textContent = input;
-      renderLookupOutcome(entries, lookupResults, lookupFailed, skippedHeadingCount);
+      renderLookupOutcome(entries, lookupResults, lookupFailed, skippedHeadingCount, armyTotal, sectionPoints);
       landingView.hidden = true;
       companionView.hidden = false;
       document.title = "Companion | Old World Companion V7";
@@ -5678,7 +5738,7 @@ Created with "Old World Builder"
       formError.textContent = "";
       const parsed = typeof parseArmyListWithDiagnostics === "function"
         ? parseArmyListWithDiagnostics(originalInput)
-        : { entries: parseArmyList(originalInput), skippedHeadingLines: 0 };
+        : { entries: parseArmyList(originalInput), skippedHeadingLines: 0, armyTotal: null, sectionPoints: [] };
       const entries = parsed.entries;
       let lookupResults = null;
       let lookupFailed = false;
@@ -5705,7 +5765,7 @@ Created with "Old World Builder"
       } else if (entries.length > 0) {
         lookupFailed = true;
       }
-      showCompanionPage(originalInput, entries, lookupResults, lookupFailed, lookupSharedPools, parsed.skippedHeadingLines);
+      showCompanionPage(originalInput, entries, lookupResults, lookupFailed, lookupSharedPools, parsed.skippedHeadingLines, parsed.armyTotal, parsed.sectionPoints);
     });
 
     clearButton.addEventListener("click", () => {
