@@ -484,7 +484,22 @@
     }
 
     .entry-panel {
-      padding: 4px 22px 18px;
+      padding: 2px 18px 12px;
+    }
+
+    .compact-unit-subline {
+      margin-top: 1px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .compact-owner-label {
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+
+    .compact-section-line {
+      padding: 2px 0;
     }
 
     .entry-panel-inner {
@@ -589,8 +604,8 @@
        heading blocks. Collapsible sections (Equipment / Special Rules /
        Magic Items / Command) toggle their body only. */
     .equipment-section {
-      margin-top: 10px;
-      padding-top: 9px;
+      margin-top: 7px;
+      padding-top: 6px;
       border-top: 1px solid rgba(191, 174, 137, 0.12);
     }
 
@@ -781,7 +796,7 @@
     }
 
     .entry-panel-header {
-      margin: 0 0 12px;
+      margin: 0 0 6px;
     }
 
     .entry-panel-header-row {
@@ -4095,43 +4110,75 @@ Created with "Old World Builder"
         headerName.className = "entry-panel-name";
         const entryNameText = (entry && entry.name) || result.name || "";
         const headerQuantity = entry && entry.quantity ? `${entry.quantity} ` : "";
-        headerName.textContent = `${headerQuantity}${toDisplayTitleCase(entryNameText)}`;
+        headerName.textContent = `${headerQuantity}${toDisplayTitleCase(entryNameText)}${entry && entry.points ? ` — ${entry.points} pts` : ""}`;
         headerRow.append(headerName);
-        if (entry && entry.points) {
-          const headerPoints = document.createElement("p");
-          headerPoints.className = "entry-panel-points";
-          headerPoints.textContent = `${entry.points} pts`;
-          headerRow.append(headerPoints);
-        }
         header.append(headerRow);
+        // V7.12.6 identity line: sidebar section + verified mount/designation
+        // names are retained visually here (the duplicate section chip and
+        // Mount section are gone; section still shows in the collapsed toggle).
+        const mountDesignationNames = [];
+        for (const outcome of ((resolvedOutcome && resolvedOutcome.selectionOutcomes) || [])) {
+          for (const component of (outcome.components || [])) {
+            if (component && component.kind === "mount" && component.record && component.record.name) {
+              mountDesignationNames.push(toDisplayTitleCase(component.record.name));
+            }
+            if (component && component.kind === "on-foot" && component.name) {
+              mountDesignationNames.push(toDisplayTitleCase(component.name));
+            }
+          }
+        }
+        const headerSubLineParts = [];
+        if (entry && entry.section) headerSubLineParts.push(toDisplayTitleCase(entry.section));
+        for (const mountName of mountDesignationNames) {
+          if (!headerSubLineParts.includes(mountName)) headerSubLineParts.push(mountName);
+        }
+        // V7.12.6: pure General/BSB designations join the same identity
+        // line (single compact subline; Command duplicates suppressed
+        // by the commandEntries filter above for compounded roles).
         const headerCommandEntries = (resolvedOutcome && resolvedOutcome.commandSelections) || [];
         const pureDesignations = headerCommandEntries.filter((candidate) =>
           (candidate.kind === "general" || candidate.kind === "battle-standard-bearer")
           && !headerCommandEntries.some((other) => other.kind === "attachment" && other.selection === candidate.selection));
-        if (pureDesignations.length > 0) {
-          const designationLine = document.createElement("p");
-          designationLine.className = "entry-panel-designations";
-          pureDesignations.forEach((candidate, idx) => {
-            if (idx > 0) {
-              const sep = document.createElement("span");
-              sep.textContent = ", ";
-              designationLine.append(sep);
-            }
-            const diag = createDiagItemButton(candidate.code || "imported-designation", null);
-            const textSpan = document.createElement("span");
-            textSpan.className = "command-item";
-            textSpan.textContent = toDisplayTitleCase(candidate.name || candidate.selection || "");
-            diag.wrapper.append(textSpan, diag.explanation);
-            designationLine.append(diag.wrapper);
+        for (const candidate of pureDesignations) {
+          const label = toDisplayTitleCase(candidate.name || candidate.selection || "");
+          if (label && !headerSubLineParts.includes(label)) headerSubLineParts.push(label);
+        }
+        if (headerSubLineParts.length > 0) {
+          const headerSubLine = document.createElement("p");
+          headerSubLine.className = "entry-panel-designations compact-unit-subline";
+          // V7.12.6: pure designations keep their diag dots at the end of
+          // the single identity line; section/mount text stays plain.
+          pureDesignations.forEach((candidate) => {
+            const label = toDisplayTitleCase(candidate.name || candidate.selection || "");
+            const at = headerSubLineParts.indexOf(label);
+            if (at >= 0) headerSubLineParts[at] = { __diagCandidate: candidate, __label: label };
           });
-          header.append(designationLine);
+          for (const part of headerSubLineParts) {
+            if (part && typeof part === "object" && part.__diagCandidate) {
+              const diag = createDiagItemButton(part.__diagCandidate.code || "imported-designation", null);
+              const textSpan = document.createElement("span");
+              textSpan.className = "command-item";
+              textSpan.textContent = part.__label;
+              diag.wrapper.append(textSpan, diag.explanation);
+              headerSubLine.append(diag.wrapper);
+            } else {
+              const span = document.createElement("span");
+              span.textContent = String(part);
+              headerSubLine.append(span);
+            }
+            const sep = document.createElement("span");
+            sep.textContent = " · ";
+            headerSubLine.append(sep);
+          }
+          if (headerSubLine.lastChild) headerSubLine.removeChild(headerSubLine.lastChild);
+          header.append(headerSubLine);
         }
         inner.append(header);
       }
 
-      // V7.12.5: the repeated unit title line is removed (the panel
-      // header already names the unit). result.title flavoured text is
-      // no longer rendered as a duplicate heading.
+      // V7.12.6: compact header identity line lives in the header block
+      // below (name + points + section/mount designation line).
+      // result.title flavoured text is retained in the debug export only.
 
       // Rider profiles first, then verified selected-mount profiles
       // (V7.07.6): appended as their own rows (never combined, never
@@ -4366,17 +4413,18 @@ Created with "Old World Builder"
       // rendering and appended as ONE compact combined table after the
       // characteristics (see insertion point below).
       const pendingWeaponGroups = [];
-      // V7.12.5 collapsible sections: heading becomes a toggle button;
-      // body starts expanded (all information preserved/visible) and
-      // collapses independently. `body` is the section content element
-      // (list or wrapper) whose hidden flag toggles.
+      // V7.12.6 collapsible sections: heading becomes a toggle button;
+      // supporting sections start COLLAPSED by default (characteristics
+      // and weapons stay immediately visible). `body` is the section
+      // content element (list or wrapper) whose hidden flag toggles.
       let collapseCounter = 0;
       function makeCollapsible(section, headingText, body) {
         collapseCounter += 1;
         const toggle = document.createElement("button");
         toggle.type = "button";
         toggle.className = "section-collapse-toggle";
-        toggle.setAttribute("aria-expanded", "true");
+        toggle.setAttribute("aria-expanded", "false");
+        body.hidden = true;
         const bodyId = `${panelId}-section-${collapseCounter}`;
         body.id = bodyId;
         toggle.setAttribute("aria-controls", bodyId);
@@ -4487,12 +4535,55 @@ Created with "Old World Builder"
         }
       }
 
+      // V7.12.6 consolidated information: verified mount records are
+      // collected ONCE here (before Equipment) so their inherent
+      // equipment/special rules can join the rider sections below with
+      // owner labels. The separate Mount section is removed; mount
+      // weapon-table groups still populate pendingWeaponGroups in the
+      // mount block further down (unchanged ownership/dedupe).
+      const consolidatedMountRecords = [];
+      {
+        const seenMountRecordIds = new Set();
+        for (const outcome of (resolved.selectionOutcomes || [])) {
+          for (const component of (outcome.components || [])) {
+            if (component && component.kind === "mount" && component.record && component.record.id && !seenMountRecordIds.has(component.record.id)) {
+              seenMountRecordIds.add(component.record.id);
+              consolidatedMountRecords.push(component.record);
+            }
+          }
+        }
+      }
+      function compactOwnerLine(list, ownerLabel) {
+        const line = document.createElement("li");
+        line.className = "equipment-line compact-section-line";
+        const label = document.createElement("strong");
+        label.className = "equipment-group compact-owner-label";
+        label.textContent = `${toDisplayTitleCase(ownerLabel)}:`;
+        line.append(label);
+        list.append(line);
+        return line;
+      }
+      function appendEquipmentDiag(line, item, recordItem, diagItem) {
+        const equipmentItem = isClickableRecord(recordItem)
+          ? makeRecordDescriptionTrigger(recordItem, equipmentTextClass(recordItem), `${quantityPrefixForDisplay(item)}${toDisplayTitleCase(item.text)}`)
+          : (() => { const span = document.createElement("span"); span.className = equipmentTextClass(recordItem); span.textContent = `${quantityPrefixForDisplay(item)}${toDisplayTitleCase(item.text)}`; return span; })();
+        equipmentItem.setAttribute("data-classification", item.classification === "optional" ? "additional" : "standard");
+        const diagWrapper = diagItemFor(diagItem);
+        diagWrapper.append(equipmentItem);
+        diagWrapper.append(diagWrapper._diagExplanation);
+        line.append(diagWrapper);
+        return equipmentItem;
+      }
+      const riderOwnerLabel = result.name ? toDisplayTitleCase(result.name) : "Rider";
       const equipmentSection = document.createElement("section");
       equipmentSection.className = "equipment-section";
 
+      const consolidatedEquipmentLines = [];
       if (selectedEquipment.length > 0) {
         const list = document.createElement("ul");
         list.className = "equipment-list";
+        equipmentSection.append(list);
+        equipmentSection._compactList = list;
         let currentGroup = undefined;
         let currentGroupList = null;
         let itemsInGroup = 0;
@@ -4511,23 +4602,53 @@ Created with "Old World Builder"
             currentGroup = group;
             itemsInGroup = 0;
           }
-          const equipmentItem = isClickableRecord(item)
-            ? makeRecordDescriptionTrigger(item, equipmentTextClass(item), `${quantityPrefixForDisplay(item)}${toDisplayTitleCase(item.text)}`)
-            : (() => { const span = document.createElement("span"); span.className = equipmentTextClass(item); span.textContent = `${quantityPrefixForDisplay(item)}${toDisplayTitleCase(item.text)}`; return span; })();
-          equipmentItem.setAttribute("data-classification", item.classification === "optional" ? "additional" : "standard");
           const separator = document.createElement("span");
           separator.textContent = itemsInGroup > 0 ? ", " : (group ? " " : "");
-          const diagWrapper = diagItemFor(item);
-          diagWrapper.append(equipmentItem);
-          diagWrapper.append(diagWrapper._diagExplanation);
-          currentGroupList.append(separator, diagWrapper);
+          currentGroupList.append(separator);
+          appendEquipmentDiag(currentGroupList, item, item, item);
           itemsInGroup += 1;
         }
-        equipmentSection.append(list);
-        makeCollapsible(equipmentSection, "Equipment", list);
+        consolidatedEquipmentLines.push(list);
       }
-      // Empty sections hidden entirely (V7.11): no empty-state text.
-      if (selectedEquipment.length > 0) {
+      // Mount inherent equipment (standard only) joins Equipment under
+      // its owner label; mount attachments stay in the mount block
+      // below as owner lines (no longer a separate Mount section —
+      // attachment lines are relocated into Equipment by the collector
+      // further down via mountAttachmentLines).
+      for (const record of consolidatedMountRecords) {
+        const mountEquipment = (record.equipment || []).filter((item) => item && typeof item === "object" && typeof item.text === "string" && item.classification === "standard");
+        if (mountEquipment.length === 0) continue;
+        if (!equipmentSection._compactList) {
+          const list = document.createElement("ul");
+          list.className = "equipment-list";
+          equipmentSection.append(list);
+          equipmentSection._compactList = list;
+          consolidatedEquipmentLines.push(list);
+        }
+        const list = equipmentSection._compactList;
+        const ownerLine = compactOwnerLine(list, record.name || "Mount");
+        let first = true;
+        for (const item of mountEquipment) {
+          if (!first) {
+            const sep = document.createElement("span");
+            sep.textContent = ", ";
+            ownerLine.append(sep);
+          }
+          first = false;
+          const eqItem = { ...item, category: "equipment" };
+          const diagItem = { ...item, category: "mount" };
+          const eqDiag = createDiagItemButton("mount-verified", diagItem);
+          const eqSpan = isClickableRecord(eqItem)
+            ? makeRecordDescriptionTrigger(eqItem, equipmentTextClass(eqItem), toDisplayTitleCase(item.text))
+            : (() => { const span = document.createElement("span"); span.className = equipmentTextClass(eqItem); span.textContent = toDisplayTitleCase(item.text); return span; })();
+          // Reuse the equipment diag flow: replace the freshly created
+          // diag dot's explanation wiring by appending span + explanation.
+          eqDiag.wrapper.append(eqSpan, eqDiag.explanation);
+          ownerLine.append(eqDiag.wrapper);
+        }
+      }
+      if (equipmentSection._compactList) {
+        makeCollapsible(equipmentSection, "Equipment", equipmentSection._compactList);
         inner.append(equipmentSection);
       }
 
@@ -4726,6 +4847,7 @@ Created with "Old World Builder"
             row.append(abCell);
             body.append(row);
             weaponSelectionState.set(rowKey, {
+              rowKey,
               ownerKey: group.ownerKey || "",
               derived: derived || null,
               ownerInfo: ownerInfo || null,
@@ -4757,15 +4879,25 @@ Created with "Old World Builder"
             cell.textContent = charBaseValues[profileIndex][column];
           }
         });
-        const byOwnerColumn = new Map(); // `${ownerKey}|${column}` -> [entries]
+        // V7.12.6 active-weapon brackets: per owner column, the last
+        // checked derived weapon in table order wins by row order
+        // (insertion order of weaponSelectionState = render order);
+        // alternative weapon modifiers are never combined and no max
+        // is auto-selected across alternatives. Extra Attacks remains
+        // tied to its checked derived weapon. Brackets are suppressed
+        // when the derived value equals the original (e.g. 7 [7]).
+        const byOwnerColumn = new Map(); // `${ownerKey}|${column}` -> {entries, active}
         for (const state of weaponSelectionState.values()) {
           if (!state.checkbox || !state.checkbox.checked || !state.derived) continue;
           const ownerKey = state.ownerKey;
           const d = state.derived;
           const push = (column, text, detail, value) => {
             const key = `${ownerKey}|${column}`;
-            if (!byOwnerColumn.has(key)) byOwnerColumn.set(key, []);
-            byOwnerColumn.get(key).push({ text, detail, value: typeof value === "number" ? value : -Infinity });
+            if (!byOwnerColumn.has(key)) byOwnerColumn.set(key, { entries: [], active: null });
+            const bucket = byOwnerColumn.get(key);
+            const entry = { text, detail, value: typeof value === "number" ? value : -Infinity, weaponRowKey: state.rowKey || null };
+            bucket.entries.push(entry);
+            bucket.active = entry;
           };
           push("S", `[${d.value}]`, `${toDisplayTitleCase(state.item.text)}: ${d.original} with owner ${d.ownerNames.join(", ") || "unit"} base S${d.ownerS} gives S${d.value}.`, d.value);
           // Extra Attacks: exact normalised segment match only (a
@@ -4780,17 +4912,66 @@ Created with "Old World Builder"
             push("A", `[${Number(ownerBase["A"]) + 1}]`, `${toDisplayTitleCase(state.item.text)}: Extra Attacks gives +1 Attack (A${ownerBase["A"]} → A${Number(ownerBase["A"]) + 1}).`, Number(ownerBase["A"]) + 1);
           }
         }
-        for (const [key, entries] of byOwnerColumn.entries()) {
+        // Mounted combination brackets (V7.12.6): added after weapon
+        // brackets. Only the rider row is modified; mount rows keep
+        // their own originals (parenthetical mount T/W are unchanged).
+        const mountCombos = mountedCombinationBrackets();
+        for (const combo of mountCombos) {
+          const key = `${combo.ownerKey}|${combo.column}`;
+          if (!byOwnerColumn.has(key)) byOwnerColumn.set(key, { entries: [], active: null });
+          byOwnerColumn.get(key).entries.push(combo.entry);
+          byOwnerColumn.get(key).active = combo.entry;
+        }
+        // V7.12.6: explicit radio-style weapon activation — exactly one
+        // active derived S bracket per owner (the row the user last
+        // activated, else first checked derived row); other checked
+        // alternatives stay listed in the breakdown only. An explicitly
+        // activated UNCHANGED weapon still wins (and then suppresses its
+        // own bracket below); only the initial default skips unchanged.
+        const activeSByOwner = new Map();
+        for (const [key, bucket] of byOwnerColumn.entries()) {
+          if (!key.endsWith("|S")) continue;
+          const ownerKey = key.slice(0, key.lastIndexOf("|"));
+          const baseIdx = ownerProfileIndexByKey.get(ownerKey);
+          const baseVal = baseIdx === undefined || baseIdx < 0 ? null : charBaseValues[baseIdx]["S"];
+          const baseNum = baseVal !== null && /^\d+$/.test(baseVal) ? Number(baseVal) : null;
+          const isChanged = (e) => e && !e.mountCombo && (baseNum === null || e.value !== baseNum);
+          let preferred = null;
+          for (const entry of bucket.entries) {
+            if (entry.weaponRowKey && activeWeaponRowByOwner.get(ownerKey) === entry.weaponRowKey) { preferred = entry; break; }
+          }
+          if (!preferred) preferred = bucket.entries.find(isChanged) || bucket.entries.find((e) => !e.mountCombo) || bucket.active || bucket.entries[0];
+          activeSByOwner.set(ownerKey, preferred || null);
+        }
+        for (const [key, bucket] of byOwnerColumn.entries()) {
           const sepAt = key.lastIndexOf("|");
           const ownerKey = key.slice(0, sepAt);
           const column = key.slice(sepAt + 1);
           const profileIndex = ownerProfileIndexByKey.get(ownerKey);
-          if (profileIndex === undefined) continue;
+          if (profileIndex === undefined || profileIndex < 0) continue;
           const cell = charCellRefs[profileIndex][column];
           if (!cell) continue;
-          // One bracket shows the STRONGEST (max) derived value; all
-          // checked weapons stay individually listed in the breakdown.
-          const bracket = entries.reduce((best, entry) => (entry.value > best.value ? entry : best), entries[0]);
+          const baseValue = charBaseValues[profileIndex][column];
+          // Active entry: weapon-S uses the per-owner active selection.
+          // Attacks (Extra Attacks) follow the SAME active weapon
+          // (Reviewer P2): never pair an inactive weapon's +1 A with the
+          // active weapon's S. Mounted combos keep last-pushed.
+          let bracket = null;
+          if (column === "S") {
+            bracket = activeSByOwner.get(ownerKey) || bucket.active || bucket.entries[0];
+          } else if (column === "A") {
+            const activeRowKey = activeWeaponRowByOwner.get(ownerKey) || null;
+            bracket = (activeRowKey ? bucket.entries.find((e) => e.weaponRowKey === activeRowKey) : null)
+              || (activeSByOwner.get(ownerKey) ? bucket.entries.find((e) => e.weaponRowKey === activeSByOwner.get(ownerKey).weaponRowKey) : null)
+              || bucket.entries[0] || null;
+            if (!bracket && bucket.entries.length > 0 && activeSByOwner.get(ownerKey)) bracket = null;
+          } else {
+            bracket = bucket.active || bucket.entries[0];
+          }
+          if (!bracket) continue;
+          // Unchanged-value suppression (V7.12.6): no bracket when the
+          // derived value equals the original integer value (7 [7], 4 [4]).
+          if (/^\d+$/.test(baseValue) && bracket.value === Number(baseValue)) continue;
           const trigger = document.createElement("button");
           trigger.type = "button";
           trigger.className = "derived-char";
@@ -4798,7 +4979,8 @@ Created with "Old World Builder"
           trigger.setAttribute("aria-label", bracket.detail);
           trigger.addEventListener("click", (event) => {
             if (event && typeof event.stopPropagation === "function") event.stopPropagation();
-            openBreakdownPanel(trigger, column === "S" ? "Strength" : "Attacks", entries.map((e) => e.detail).join("\n"));
+            const titleByColumn = { M: "Movement", S: "Strength", T: "Toughness", W: "Wounds", A: "Attacks" };
+            openBreakdownPanel(trigger, titleByColumn[column] || column, bucket.entries.map((e) => e.detail).join("\n"));
           });
           const spacer = document.createElement("span");
           spacer.textContent = " ";
@@ -4806,10 +4988,119 @@ Created with "Old World Builder"
         }
       }
       const ownerProfileIndexByKey = new Map();
+      const activeWeaponRowByOwner = new Map(); // V7.12.6: ownerKey -> rowKey (last activated derived weapon)
       function applyWeaponSelection(rowKey) {
         const state = weaponSelectionState.get(rowKey);
         if (!state) return;
+        // Radio-style activation: checking a derived weapon makes it the
+        // owner's active weapon (alternatives never combine/max).
+        if (state.checkbox && state.checkbox.checked && state.derived) {
+          activeWeaponRowByOwner.set(state.ownerKey, rowKey);
+        } else if (activeWeaponRowByOwner.get(state.ownerKey) === rowKey) {
+          activeWeaponRowByOwner.delete(state.ownerKey);
+        }
         refreshDynamicCharacteristics();
+      }
+      // V7.12.6 mounted combinations (verified rules, source-backed):
+      //  - Ridden Monster (Behemoth / Monstrous Creature troop types):
+      //    model uses mount's Movement; character T/W increase noted in
+      //    the mount profile as parenthetical rider modifiers (+N).
+      //  - Cavalry (Light/Heavy/Monstrous): split profile; characters use
+      //    mount Movement; T/W gains only when noted in mount profile
+      //    as parentheticals (cavalry mounts carry dashes -> no gain).
+      //  - Chariot characters: Wounds add character W + chariot W
+      //    (character row only when the rider is a single character row
+      //    riding a chariot mount record — not applied to inherent
+      //    multi-row chariot units or crew rows).
+      // Troop evidence comes from result.troopTypes / mount record
+      // troopTypes (identity+slug slim links from the live payload).
+      // Unmapped/parenthetical-absent cases fail closed (no bracket).
+      function troopSlugsOf(record) {
+        const slugs = new Set();
+        for (const link of (record && Array.isArray(record.troopTypes) ? record.troopTypes : [])) {
+          if (link && typeof link.slug === "string") slugs.add(link.slug);
+        }
+        return slugs;
+      }
+      function parentheticalGain(raw) {
+        const m = typeof raw === "string" ? raw.match(/^\(\+(\d+)\)$/) : null;
+        return m ? Number(m[1]) : null;
+      }
+      function intValue(raw) {
+        return typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : null;
+      }
+      function mountedCombinationBrackets() {
+        const combos = [];
+        const riderIndex = ownerProfileIndexByKey.get("rider");
+        if (riderIndex === undefined || riderIndex < 0) return combos;
+        const riderBase = charBaseValues[riderIndex];
+        if (!riderBase) return combos;
+        const riderName = profiles[riderIndex] && profiles[riderIndex].Name ? profiles[riderIndex].Name : "Rider";
+        // Verified selected mount records for THIS occurrence.
+        const mountRecords = [];
+        const seenMountIds = new Set();
+        for (const outcome of (resolved.selectionOutcomes || [])) {
+          for (const component of (outcome.components || [])) {
+            if (component && component.kind === "mount" && component.record && component.record.id && !seenMountIds.has(component.record.id)) {
+              seenMountIds.add(component.record.id);
+              mountRecords.push(component.record);
+            }
+          }
+        }
+        if (mountRecords.length !== 1) return combos; // ambiguous/multiple: fail closed
+        const mount = mountRecords[0];
+        const mountSlugs = troopSlugsOf(mount);
+        const isRiddenMonster = mountSlugs.has("behemoth") || mountSlugs.has("monstrous-creature");
+        const isCavalryMount = mountSlugs.has("light-cavalry") || mountSlugs.has("heavy-cavalry") || mountSlugs.has("monstrous-cavalry");
+        const isChariotMount = mountSlugs.has("light-chariot") || mountSlugs.has("heavy-chariot");
+        if (!isRiddenMonster && !isCavalryMount && !isChariotMount) return combos;
+        const mountProfile = (mount.unitProfile || [])[0] || null;
+        if (!mountProfile) return combos;
+        const mountName = mount.name || mountProfile.Name || "Mount";
+        const pushCombo = (column, value, detail) => {
+          combos.push({
+            ownerKey: "rider", column,
+            entry: { text: `[${value}]`, detail, value, mountCombo: true }
+          });
+        };
+        // Movement: ridden monster + cavalry characters use mount M;
+        // chariot characters use beasts' M (or chariot M if no beasts) —
+        // only claim it when a movement profile row exists on the mount.
+        const mountM = intValue(mountProfile.M);
+        const beastProfile = (mount.unitProfile || []).find((p) => p && intValue(p.M) !== null);
+        let movementValue = null;
+        let movementSource = null;
+        if (isChariotMount) {
+          if (beastProfile) { movementValue = intValue(beastProfile.M); movementSource = `${beastProfile.Name || mountName} (beasts)`; }
+          else if (mountM !== null) { movementValue = mountM; movementSource = mountName; }
+        } else if (mountM !== null) {
+          movementValue = mountM; movementSource = mountName;
+        }
+        const riderM = intValue(riderBase.M);
+        if (movementValue !== null && riderM !== null && movementValue !== riderM) {
+          pushCombo("M", movementValue, `${riderName} mounted on ${mountName}: uses the mount's Movement characteristic (${movementSource} M${movementValue}; rider M${riderM}).`);
+        }
+        // Toughness / Wounds gains: parenthetical (+N) on the mount profile.
+        const tGain = parentheticalGain(mountProfile.T);
+        const wGain = parentheticalGain(mountProfile.W);
+        const riderT = intValue(riderBase.T);
+        const riderW = intValue(riderBase.W);
+        if (isRiddenMonster || isCavalryMount) {
+          if (tGain !== null && riderT !== null) {
+            pushCombo("T", riderT + tGain, `${riderName} mounted on ${mountName}: mount profile notes Toughness (+${tGain}) for the rider (T${riderT} → T${riderT + tGain}).`);
+          }
+          if (wGain !== null && riderW !== null) {
+            pushCombo("W", riderW + wGain, `${riderName} mounted on ${mountName}: mount profile notes Wounds (+${wGain}) for the rider (W${riderW} → W${riderW + wGain}).`);
+          }
+        } else if (isChariotMount) {
+          // Chariot Improved Characteristics: character Wounds add to
+          // the chariot's Wounds (chariot profile row W, plain integer).
+          const chariotW = intValue(mountProfile.W);
+          if (chariotW !== null && riderW !== null) {
+            pushCombo("W", riderW + chariotW, `${riderName} mounted on ${mountName}: Wounds of character (W${riderW}) and chariot (W${chariotW}) are added (W${riderW + chariotW}).`);
+          }
+        }
+        return combos;
       }
       function openBreakdownPanel(trigger, title, text) {
         const wrapper = ensureRecordOverlay();
@@ -4913,37 +5204,81 @@ Created with "Old World Builder"
           displayedSpecial.push({ ...item, category: "special", diagAlwaysShown: true });
         }
       }
-      if (displayedSpecial.length > 0) {
+      // V7.12.6 consolidated Special Rules: rider line first (owner
+      // label shown when any mount line follows), then one line per
+      // verified mount record (standard rules only, source order).
+      const mountSpecialLines = [];
+      for (const record of consolidatedMountRecords) {
+        const mountSpecials = (record.specialRules || []).filter((item) => item && typeof item === "object" && typeof item.text === "string" && item.classification === "standard");
+        if (mountSpecials.length > 0) mountSpecialLines.push({ record, items: mountSpecials });
+      }
+      if (displayedSpecial.length > 0 || mountSpecialLines.length > 0) {
         const list = document.createElement("ul");
         list.className = "equipment-list special-list";
-        const specialOrder = (Array.isArray(result.specialRules) ? result.specialRules : [])
-          .map((entry) => (entry && entry.sourceId) || entry);
-        const orderOf = (item) => {
-          const index = specialOrder.indexOf(item.sourceId || item);
-          return index === -1 ? specialOrder.length : index;
-        };
-        const ordered = [...displayedSpecial].sort((a, b) => orderOf(a) - orderOf(b) || displayedSpecial.indexOf(a) - displayedSpecial.indexOf(b));
-        const line = document.createElement("li");
-        line.className = "equipment-line";
-        ordered.forEach((item, itemIndex) => {
-          if (itemIndex > 0) {
-            const separator = document.createElement("span");
-            separator.textContent = ", ";
-            line.append(separator);
-          }
+        specialSection.append(list);
+        const poisonAppendSpecial = (line, item, diagItem) => {
           const specialItem = isClickableRecord(item)
             ? makeRecordDescriptionTrigger(item, item.classification === "optional" ? "special-additional" : "special-standard", toDisplayTitleCase(item.text))
             : (() => { const span = document.createElement("span"); span.className = item.classification === "optional" ? "special-additional" : "special-standard"; span.textContent = toDisplayTitleCase(item.text); return span; })();
-          const diagWrapper = diagItemFor(item);
+          const diagWrapper = diagItemFor(diagItem);
           diagWrapper.append(specialItem);
           diagWrapper.append(diagWrapper._diagExplanation);
           line.append(diagWrapper);
-        });
-        list.append(line);
-        specialSection.append(list);
+        };
+        if (displayedSpecial.length > 0) {
+          const specialOrder = (Array.isArray(result.specialRules) ? result.specialRules : [])
+            .map((entry) => (entry && entry.sourceId) || entry);
+          const orderOf = (item) => {
+            const index = specialOrder.indexOf(item.sourceId || item);
+            return index === -1 ? specialOrder.length : index;
+          };
+          const ordered = [...displayedSpecial].sort((a, b) => orderOf(a) - orderOf(b) || displayedSpecial.indexOf(a) - displayedSpecial.indexOf(b));
+          let riderLine;
+          if (mountSpecialLines.length > 0) {
+            riderLine = compactOwnerLine(list, riderOwnerLabel);
+          } else {
+            riderLine = document.createElement("li");
+            riderLine.className = "equipment-line";
+            list.append(riderLine);
+          }
+          ordered.forEach((item, itemIndex) => {
+            if (itemIndex > 0) {
+              const separator = document.createElement("span");
+              separator.textContent = ", ";
+              riderLine.append(separator);
+            } else if (mountSpecialLines.length > 0) {
+              const spacer = document.createElement("span");
+              spacer.textContent = " ";
+              riderLine.append(spacer);
+            }
+            poisonAppendSpecial(riderLine, item, item);
+          });
+        }
+        for (const { record, items } of mountSpecialLines) {
+          const mountLine = compactOwnerLine(list, record.name || "Mount");
+          let first = true;
+          for (const item of items) {
+            if (!first) {
+              const separator = document.createElement("span");
+              separator.textContent = ", ";
+              mountLine.append(separator);
+            } else {
+              const spacer = document.createElement("span");
+              spacer.textContent = " ";
+              mountLine.append(spacer);
+            }
+            first = false;
+            const spItem = { ...item, category: "special" };
+            const spDiagItem = { ...item, category: "mount" };
+            const spDiag = createDiagItemButton("mount-verified", spDiagItem);
+            const spSpan = isClickableRecord(spItem)
+              ? makeRecordDescriptionTrigger(spItem, "special-standard", toDisplayTitleCase(item.text))
+              : (() => { const span = document.createElement("span"); span.className = "special-standard"; span.textContent = toDisplayTitleCase(item.text); return span; })();
+            spDiag.wrapper.append(spSpan, spDiag.explanation);
+            mountLine.append(spDiag.wrapper);
+          }
+        }
         makeCollapsible(specialSection, "Special Rules", list);
-      }
-      if (displayedSpecial.length > 0) {
         inner.append(specialSection);
       }
 
@@ -4952,9 +5287,10 @@ Created with "Old World Builder"
       // owner above and are never duplicated here. Selected items only —
       // never the available catalogue.
       const directMagicItems = (selectedMagicItems || []).filter((item) => item.commandOwned !== true && item.mountOwned !== true);
+      const magicItemsSectionRef = document.createElement("section");
+      magicItemsSectionRef.className = "equipment-section magic-section";
       if (directMagicItems.length > 0) {
-        const magicSection = document.createElement("section");
-        magicSection.className = "equipment-section magic-section";
+        const magicSection = magicItemsSectionRef;
         const magicList = document.createElement("ul");
         magicList.className = "equipment-list magic-list";
         const magicLine = document.createElement("li");
@@ -4977,6 +5313,10 @@ Created with "Old World Builder"
         });
         magicList.append(magicLine);
         magicSection.append(magicList);
+        // Reviewer P1-2: seed the shared compact list so relocated mount
+        // magic attachments join THIS collapsible list (never a second
+        // always-visible list inside the collapsed section).
+        magicSection._compactList = magicList;
         makeCollapsible(magicSection, "Magic Items", magicList);
         inner.append(magicSection);
       }
@@ -4989,10 +5329,6 @@ Created with "Old World Builder"
       if (magicEntries.length > 0) {
         const magicInfoSection = document.createElement("section");
         magicInfoSection.className = "equipment-section wizard-section";
-        const magicInfoHeading = document.createElement("h3");
-        magicInfoHeading.className = "equipment-heading";
-        magicInfoHeading.textContent = "Magic";
-        magicInfoSection.append(magicInfoHeading);
         const magicInfoList = document.createElement("ul");
         magicInfoList.className = "equipment-list magic-info-list";
         const seenLores = new Set();
@@ -5178,74 +5514,26 @@ Created with "Old World Builder"
           }
         }
         magicInfoSection.append(magicInfoList);
+        makeCollapsible(magicInfoSection, "Magic", magicInfoList);
         inner.append(magicInfoSection);
       }
 
-      // Mount section (V7.07.6): verified selected mounts with their own
-      // inherent equipment/special rules, kept separate from the rider.
-      // Mount-owned attachments stay under their mount. On Foot shows as
-      // an imported designation. Auto-displayed mount data never enters
-      // the imported-selection denominator.
+      // V7.12.6: the separate Mount section is removed. Verified mount
+      // inherent equipment/special rules now live in the consolidated
+      // Equipment / Special Rules sections above (owner-labelled).
+      // This block retains ONLY mount weapon-table population plus
+      // mount attachment / On Foot lines, relocated into Equipment /
+      // Magic Items below with owner labels. Auto-displayed mount data
+      // never enters the imported-selection denominator.
       const mountEntries = (resolved.mountSelections || []);
+      const mountAttachmentEvidenceLines = []; // {ownerLabel, line} for later relocation
       if (mountEntries.length > 0) {
-        const mountSection = document.createElement("section");
-        mountSection.className = "equipment-section mount-section";
-        const mountHeading = document.createElement("h3");
-        mountHeading.className = "equipment-heading";
-        mountHeading.textContent = "Mount";
-        mountSection.append(mountHeading);
-        const mountList = document.createElement("ul");
-        mountList.className = "equipment-list mount-list";
         const seenMountRecords = new Set();
         let mountWeaponTableRendered = false;
         for (const entryData of mountEntries) {
           if (entryData.kind === "mount" && entryData.record && !seenMountRecords.has(entryData.record.id)) {
             seenMountRecords.add(entryData.record.id);
             const record = entryData.record;
-            const mountLine = document.createElement("li");
-            mountLine.className = "equipment-line";
-            const mountDiag = createDiagItemButton("mount-verified", null);
-            const mountNameSpan = document.createElement("span");
-            mountNameSpan.className = "mount-name";
-            mountNameSpan.textContent = toDisplayTitleCase(record.name || entryData.name);
-            mountDiag.wrapper.append(mountNameSpan, mountDiag.explanation);
-            mountLine.append(mountDiag.wrapper);
-            mountList.append(mountLine);
-            // Inherent (standard) mount equipment only, plus explicitly
-            // selected verified upgrades (mount-owned attachments below).
-            // Unselected optional mount equipment is never shown as held.
-            const mountEquipment = (record.equipment || []).filter((item) => item && typeof item === "object" && typeof item.text === "string" && item.classification === "standard");
-            const mountSpecials = (record.specialRules || []).filter((item) => item && typeof item === "object" && typeof item.text === "string" && item.classification === "standard");
-            // Per-item diagnostics (V7.07.8 refinement): each structured
-            // catalogue item gets its own dot from its own evidence —
-            // standard items verify as inherent mount equipment/rules;
-            // never split names on commas/conjunctions.
-            function mountSubheading(text) {
-              const sub = document.createElement("li");
-              sub.className = "mount-subheading";
-              sub.textContent = text;
-              mountList.append(sub);
-            }
-            if (mountEquipment.length > 0) {
-              mountSubheading("Equipment");
-              const eqLine = document.createElement("li");
-              eqLine.className = "equipment-line";
-              mountEquipment.forEach((item, itemIndex) => {
-                if (itemIndex > 0) {
-                  const sep = document.createElement("span");
-                  sep.textContent = ", ";
-                  eqLine.append(sep);
-                }
-                const eqDiag = createDiagItemButton("mount-verified", { ...item, category: "mount" });
-                const eqItem = { ...item, category: "equipment" };
-                const eqSpan = isClickableRecord(eqItem)
-                  ? makeRecordDescriptionTrigger(eqItem, equipmentTextClass(eqItem), toDisplayTitleCase(item.text))
-                  : (() => { const span = document.createElement("span"); span.className = equipmentTextClass(eqItem); span.textContent = toDisplayTitleCase(item.text); return span; })();
-                eqDiag.wrapper.append(eqSpan, eqDiag.explanation);
-                eqLine.append(eqDiag.wrapper);
-              });
-              mountList.append(eqLine);
-            }
         // Mount weapon characteristics (V7.07.8.1): inherent mount weapons
             // plus explicitly selected mount attachments, under the mount —
             // never in the rider table. Rendered with the shared renderer.
@@ -5309,27 +5597,20 @@ Created with "Old World Builder"
               }
               for (const group of mountGroups.values()) pendingWeaponGroups.push(group);
             }
-            if (mountSpecials.length > 0) {
-              mountSubheading("Special Rules");
-              const spLine = document.createElement("li");
-              spLine.className = "equipment-line";
-              mountSpecials.forEach((item, itemIndex) => {
-                if (itemIndex > 0) {
-                  const sep = document.createElement("span");
-                  sep.textContent = ", ";
-                  spLine.append(sep);
-                }
-                const spDiag = createDiagItemButton("mount-verified", { ...item, category: "mount" });
-                const spItem = { ...item, category: "special" };
-                const spSpan = isClickableRecord(spItem)
-                  ? makeRecordDescriptionTrigger(spItem, "special-standard", toDisplayTitleCase(item.text))
-                  : (() => { const span = document.createElement("span"); span.className = "special-standard"; span.textContent = toDisplayTitleCase(item.text); return span; })();
-                spDiag.wrapper.append(spSpan, spDiag.explanation);
-                spLine.append(spDiag.wrapper);
-              });
-              mountList.append(spLine);
-            }
+            // Inherent mount equipment/specials already consolidated
+            // above; nothing further to render for the mount head.
           } else if (entryData.kind === "mount-attachment") {
+            // Relocate verified mount attachments into Equipment (or
+            // Magic Items for magic attachments) with the mount owner
+            // label; bound spells follow in the same list.
+            const mountRecordForAttachment = (() => {
+              const outcome = (resolved.selectionOutcomes || []).find((o) =>
+                (o.components || []).some((c) => c.kind === "mount-attachment" && c.item === entryData.item));
+              const comp = outcome ? (outcome.components || []).find((c) => c.kind === "mount" && c.record) : null;
+              return comp ? comp.record : null;
+            })();
+            const ownerLabel = mountRecordForAttachment && mountRecordForAttachment.name ? mountRecordForAttachment.name : "Mount";
+            const isMagicAttachment = Boolean(entryData.item && entryData.item.category === "magicItem");
             const attLine = document.createElement("li");
             attLine.className = "equipment-line";
             const attDiag = createDiagItemButton(entryData.code, entryData.item || null);
@@ -5338,27 +5619,49 @@ Created with "Old World Builder"
               : (() => { const span = document.createElement("span"); span.className = entryData.item && entryData.item.category === "magicItem" ? "magic-item" : (entryData.item ? "equipment-additional" : "unresolved-item"); span.textContent = `${entryData.quantity ? `${entryData.quantity}x ` : ""}${toDisplayTitleCase(entryData.name)}`; return span; })();
             attDiag.wrapper.append(attSpan, attDiag.explanation);
             attLine.append(attDiag.wrapper);
-            mountList.append(attLine);
-            if (entryData.item) {
-              for (const boundLine of boundSpellSubLines(entryData.item, result.wizard && result.wizard.loreSpells)) {
-                mountList.append(boundLine);
-              }
-            }
+            mountAttachmentEvidenceLines.push({ ownerLabel, line: attLine, isMagicAttachment, item: entryData.item || null });
           } else if (entryData.kind === "on-foot") {
-            const footLine = document.createElement("li");
-            footLine.className = "equipment-line";
-            const footDiag = createDiagItemButton(entryData.code, null);
-            const footSpan = document.createElement("span");
-            footSpan.className = "mount-name";
-            footSpan.textContent = toDisplayTitleCase(entryData.name);
-            footDiag.wrapper.append(footSpan, footDiag.explanation);
-            footLine.append(footDiag.wrapper);
-            mountList.append(footLine);
+            // On Foot is already in the header identity line; no
+            // separate visible row (designation retained in export).
           }
         }
-        if (mountList.children.length > 0) {
-          mountSection.append(mountList);
-          inner.append(mountSection);
+        // Relocate collected attachment lines into Equipment/Magic Items.
+        for (const { ownerLabel, line, isMagicAttachment } of mountAttachmentEvidenceLines) {
+          const targetSection = isMagicAttachment ? magicItemsSectionRef : equipmentSection;
+          if (!targetSection) continue;
+          if (!targetSection._compactList) {
+            const list = document.createElement("ul");
+            list.className = isMagicAttachment ? "equipment-list magic-list" : "equipment-list";
+            targetSection.append(list);
+            targetSection._compactList = list;
+            // Sections appended earlier (with collapsible already applied
+            // to a previous list) or never appended: ensure visibility.
+            if (!targetSection.parentNode) {
+              if (isMagicAttachment) {
+                makeCollapsible(targetSection, "Magic Items", list);
+              } else {
+                makeCollapsible(targetSection, "Equipment", list);
+              }
+              inner.append(targetSection);
+            }
+          }
+          const list = targetSection._compactList;
+          const ownerLine = compactOwnerLine(list, ownerLabel);
+          const spacer = document.createElement("span");
+          spacer.textContent = " ";
+          // Move (not copy) the attachment diag wrapper: real DOM append
+          // reparents automatically; the mock harness does not, so detach
+          // explicitly first (the wrapper is the line's only child).
+          const attWrapper = line.firstChild || line;
+          if (attWrapper && attWrapper.parentNode) attWrapper.parentNode.removeChild(attWrapper);
+          ownerLine.append(spacer, attWrapper);
+          // Bound spells for this attachment follow in the same list.
+          const attItem = mountAttachmentEvidenceLines.find((x) => x.line === line)?.item;
+          if (attItem) {
+            for (const boundLine of boundSpellSubLines(attItem, result.wizard && result.wizard.loreSpells)) {
+              list.append(boundLine);
+            }
+          }
         }
       }
 
@@ -5505,9 +5808,14 @@ Created with "Old World Builder"
 
       entries.forEach((entry, index) => {
         const row = document.createElement("li");
+        // V7.12.6 (Reviewer P1-1): section chip removed from the toggle —
+        // it duplicated the expanded panel's identity line. Section is
+        // retained in the panel identity line and the debug export;
+        // unmatched/failed static rows keep the chip (no panel exists).
         const section = document.createElement("span");
         section.className = "entry-section";
         section.textContent = entry.section;
+        section.hidden = true;
 
         const result = lookupResults ? lookupResults[entry.name] : undefined;
         if (result && result.matched) {
@@ -5622,6 +5930,7 @@ Created with "Old World Builder"
           unitMain.className = "diag-unit-main";
           const staticDiag = unitDiagnostic(result, null);
           unitMain.append(createDiagUnitDot(staticDiag.code, staticDiag.reason), name);
+          section.hidden = false; // static rows keep the section chip (no compact identity line exists)
           row.append(unitMain, section);
         }
 
@@ -5702,7 +6011,7 @@ Created with "Old World Builder"
     // --- Copy All Debug Info (V7.08.1, Fast Mode) -------------------------
     // Built ONLY from existing lookup results + per-occurrence resolution
     // outcomes (never DOM scraping, no extra requests/resolver passes).
-    const APP_VERSION = "V7.12.5";
+    const APP_VERSION = "V7.12.6";
     const SOURCE_ORIGIN = "https://tow.whfb.app";
     function debugSourceUrl(result) {
       if (!result || typeof result.slug !== "string" || !result.slug) {
