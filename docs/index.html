@@ -563,6 +563,30 @@
       font-size: 11px;
     }
 
+    /* V7.12.4: weapon special rules render inline under the weapon
+       name, left-aligned, wrapping naturally, light-blue. The name
+       cell keeps Range/S/AP aligned with the weapon name row. */
+    .weapon-table tbody th.weapon-name-cell {
+      white-space: normal;
+      vertical-align: top;
+    }
+
+    .weapon-special-rules-inline {
+      display: block;
+      margin-top: 2px;
+      color: var(--special-rule);
+      font-size: 11px;
+      font-weight: 400;
+      line-height: 1.45;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .weapon-special-rules-inline .weapon-rule-separator {
+      color: var(--muted);
+    }
+
     .profile-empty {
       margin: 0;
       color: var(--muted);
@@ -4154,6 +4178,94 @@ Created with "Old World Builder"
         || (lookupSharedPools && lookupSharedPools.weaponProfiles)
         || result.weaponProfiles
         || null;
+      // V7.12.4: weapon special-rule reference index for the description
+      // popup. The lookup response already carries the global special-
+      // rules pool (sourceId + slug + keys, zero added requests). A
+      // profile rule TEXT segment resolves ONLY to a unique pool record
+      // whose normalised key (or its template form with the segment's
+      // parenthesised parameter) matches exactly. Ambiguous or absent
+      // matches stay plain text — never guessed.
+      const weaponRuleRefByKey = (() => {
+        const pool = (lookupSharedPools && Array.isArray(lookupSharedPools.globalSpecialRules) ? lookupSharedPools.globalSpecialRules : null)
+          || (Array.isArray(result.globalSpecialRules) ? result.globalSpecialRules : [])
+          || (Array.isArray(result.specialRules) ? result.specialRules : []);
+        const byKey = new Map();
+        const addKey = (key, record) => {
+          if (!key) return;
+          // Fail-closed ambiguity: once a key maps to null (two distinct
+          // sourceIds claimed it), no later record may reclaim it — a
+          // third distinct claimant must not resurrect clickability.
+          if (byKey.has(key) && byKey.get(key) === null) return;
+          const existing = byKey.get(key);
+          if (existing && existing !== record && existing.sourceId !== record.sourceId) {
+            byKey.set(key, null); // ambiguous identity fails closed
+            return;
+          }
+          if (!existing) byKey.set(key, record);
+        };
+        const ruleKeyOf = (value) => normalizeTokens(value).join(" ");
+        for (const record of Array.isArray(pool) ? pool : []) {
+          if (!record || typeof record.sourceId !== "string" || !record.sourceId
+            || typeof record.slug !== "string" || !record.slug) continue;
+          const poolItem = {
+            category: "special",
+            sourceId: record.sourceId,
+            slug: record.slug,
+            name: typeof record.name === "string" ? record.name : null,
+            contentType: "rule",
+            ruleTypeIds: Array.isArray(record.ruleTypeIds) && record.ruleTypeIds.length === 1
+              ? record.ruleTypeIds : ["F47U30w0j5320cdHEb9jEJ"]
+          };
+          for (const key of (Array.isArray(record.keys) ? record.keys : [])) {
+            addKey(ruleKeyOf(key), poolItem);
+          }
+          addKey(ruleKeyOf(record.name || ""), poolItem);
+          addKey(ruleKeyOf(record.text || ""), poolItem);
+        }
+        return byKey;
+      })();
+      function weaponRuleRecordFor(segment) {
+        if (typeof segment !== "string" || !segment.trim()) return null;
+        const ruleKeyOf = (value) => normalizeTokens(value).join(" ");
+        const direct = weaponRuleRefByKey.get(ruleKeyOf(segment));
+        if (direct) return direct;
+        // Parameterised template: "Armour Bane (1)" resolves against the
+        // "Armour Bane (X)" catalogue record; the parameter is preserved
+        // in the displayed text and the popup title falls back to it.
+        const template = segment.replace(/\([^)]*\)/g, "(X)");
+        if (template !== segment) {
+          const templated = weaponRuleRefByKey.get(ruleKeyOf(template));
+          if (templated) return templated;
+        }
+        return null;
+      }
+      function weaponSpecialRulesNode(profile) {
+        const text = profile && typeof profile.specialRulesText === "string" ? profile.specialRulesText : null;
+        if (!text || !text.trim()) return null;
+        const block = document.createElement("span");
+        block.className = "weapon-special-rules-inline";
+        const segments = text.split(",").map((part) => part.trim()).filter(Boolean);
+        segments.forEach((segment, idx) => {
+          if (idx > 0) {
+            const sep = document.createElement("span");
+            sep.className = "weapon-rule-separator";
+            sep.textContent = ", ";
+            block.append(sep);
+          }
+          const record = weaponRuleRecordFor(segment);
+          if (record && isClickableRecord(record)) {
+            const triggerItem = { ...record, name: segment };
+            const trigger = makeRecordDescriptionTrigger(triggerItem, "weapon-rule-link", segment);
+            block.append(trigger);
+          } else {
+            const plain = document.createElement("span");
+            plain.className = "weapon-rule-plain";
+            plain.textContent = segment;
+            block.append(plain);
+          }
+        });
+        return block;
+      }
       function weaponProfilesFor(item) {
         if (!item || !item.sourceId) {
           return null;
@@ -4447,9 +4559,17 @@ Created with "Old World Builder"
           const row = document.createElement("tr");
           const weaponCell = document.createElement("th");
           weaponCell.scope = "row";
-          weaponCell.className = hasWeaponProfiles(item) ? "equipment-offensive" : (item.category === "magicItem" ? "magic-item" : "");
+          weaponCell.className = `${hasWeaponProfiles(item) ? "equipment-offensive" : (item.category === "magicItem" ? "magic-item" : "")} weapon-name-cell`.trim();
           const multiple = rows.filter((candidate) => candidate.item === item).length > 1;
-          weaponCell.textContent = `${quantityPrefixForDisplay(item)}${toDisplayTitleCase(multiple && profile.name ? `${item.text} (${profile.name})` : item.text)}`;
+          const nameSpan = document.createElement("span");
+          nameSpan.className = "weapon-name";
+          nameSpan.textContent = `${quantityPrefixForDisplay(item)}${toDisplayTitleCase(multiple && profile.name ? `${item.text} (${profile.name})` : item.text)}`;
+          weaponCell.append(nameSpan);
+          // V7.12.4: weapon special rules move inline beneath the weapon
+          // name (same cell) instead of a separate centred row. Range/S/AP
+          // stay aligned with the weapon name; no extra column.
+          const rulesNode = weaponSpecialRulesNode(profile);
+          if (rulesNode) weaponCell.append(rulesNode);
           row.append(weaponCell);
           const cellValues = [profile.range, derived ? String(derived.value) : profile.strength, profile.armourPiercing];
           cellValues.forEach((value, idx) => {
@@ -4458,26 +4578,14 @@ Created with "Old World Builder"
             if (idx === 1 && derived) {
               cell.title = `${derived.original} → ${derived.value} (owner ${derived.ownerNames.join(", ") || "unit"}, S${derived.ownerS}${derived.shared ? ", shared profile value" : ""})`;
               cell.setAttribute("data-derived-strength", derived.original);
-              // Touch-visible provenance (Final Acceptance item 4): mnemonics
-              // invisible to hover-only users; original expression appended
-              // in muted text so derivation is inspectable without a pointer.
-              const origin = document.createElement("span");
-              origin.className = "derived-origin";
-              origin.textContent = ` (${derived.original})`;
-              cell.append(origin);
+              // V7.12.4: the panel shows the calculated number only. The
+              // original expression is preserved as data-derived-strength
+              // (this attribute) and in full in the debug export — never
+              // lost, just no longer rendered beside the number.
             }
             row.append(cell);
           });
           body.append(row);
-          if (profile.specialRulesText) {
-            const ruleRow = document.createElement("tr");
-            const ruleCell = document.createElement("td");
-            ruleCell.colSpan = 4;
-            ruleCell.className = "weapon-special-rules";
-            ruleCell.textContent = profile.specialRulesText;
-            ruleRow.append(ruleCell);
-            body.append(ruleRow);
-          }
         }
         table.append(body);
         scroll.append(table);
@@ -5276,7 +5384,7 @@ Created with "Old World Builder"
     // --- Copy All Debug Info (V7.08.1, Fast Mode) -------------------------
     // Built ONLY from existing lookup results + per-occurrence resolution
     // outcomes (never DOM scraping, no extra requests/resolver passes).
-    const APP_VERSION = "V7.12.3";
+    const APP_VERSION = "V7.12.4";
     const SOURCE_ORIGIN = "https://tow.whfb.app";
     function debugSourceUrl(result) {
       if (!result || typeof result.slug !== "string" || !result.slug) {
