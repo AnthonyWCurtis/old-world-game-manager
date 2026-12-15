@@ -1,177 +1,62 @@
-# Warhammer: The Old World — Game Manager
+# Old World Companion V7
 
-**An offline-first army-list manager, growing step by step into an interactive tabletop battle companion.**
+Old World Companion V7 is a small web application. It accepts an army list pasted from Old World Builder, extracts top-level character and unit names from the supported sections, checks each distinct name against the live source at tow.whfb.app, and displays the verified results alongside the original text.
 
-[Open Game Manager](https://anthonywcurtis.github.io/old-world-game-manager/) · [Project history](PROJECT_HISTORY.md) · [Rules source: tow.whfb.app](https://tow.whfb.app)
+## Launch
 
-**v1.0.0-alpha.5 preview:** Stages 1–3 provide imports, character assignments and offline saved battle state. Stage 4A covers limited equipment-only armour, conditional Ward/Regeneration and Charmed Shield use. **Stage 4B** adds manually confirmed **Earthen Ramparts** (5+ Ward and movement restrictions) and **Glittering Robe** (−1 enemy To Hit), their duration, overwriting of affected Enchantments, and persisted expiry/dispels. Automated casting, all other spells and combat remain future milestones. The previous v0.5.0 release is backed up at [`archive/v0.5.0-pre-v1`](https://github.com/AnthonyWCurtis/old-world-game-manager/tree/archive/v0.5.0-pre-v1).
+Node.js is required. From the V7 project folder:
 
-> **Important:** At present this is a roster importer and viewer, **not** a combat calculator or army-legality checker. Source links and extracted profiles do not prove a selection is legal or correctly costed.
+1. Double-click `Start-V7.bat` — it starts the local server and opens your browser at `http://127.0.0.1:3000/`.
+2. Paste an Old World Builder Minimalist export and select **Process list**.
 
-## Owner report dashboard (activation required)
+Or start the server yourself:
 
-An owner-only **Report Admin** dashboard has been implemented in the existing Cloudflare Worker, ready for GitHub OAuth activation. After the owner registers an OAuth app and sets the private Cloudflare secrets, the dashboard is accessed at:
-
-**https://old-world-unmatched-reports.oldworldcompanion.workers.dev/admin**
-
-It reads the real public submissions under [reports/unmatched](reports/unmatched), displays source links, source lines, faction, exporter and reported selections, and records review status and source/PR evidence separately in [reports/admin/reviews.json](reports/admin/reviews.json). It does **not** receive full army lists, and marking an issue reviewed does not alter the app's rules catalogue. The reports and review notes are public on GitHub.
-
-**This is not live login functionality until the Cloudflare Worker is redeployed with a configured GitHub OAuth app.** See [Admin setup and deployment](ANONYMOUS_REPORTING_SETUP.md#owner-only-report-admin-new) for the exact callback URL and secret setup. The existing public reporting flow remains separate.
-
-## The long-term goal
-
-A player should be able to paste an army list and then use a clear, mobile-friendly **Game Screen** for the duration of a Warhammer: The Old World battle:
-
-1. **Import the original list** without losing unit identities, duplicate regiments, model counts, point values, command, weapons, armour, mounts, magic items, magic and other selections.
-2. **View every unit** on a dedicated game screen. Display its imported details and, where verified references are available, its model/character characteristics, equipment, special rules and source links.
-3. **Assign characters to units** either from the character card (**Assign to Unit**) or from a regiment (**Add Character**). Show the characters inside the regiment as expandable profiles and keep them accessible in a separate character list. Allow assignments to be removed or changed, subject to applicable rules.
-4. **Show effective unit characteristics and defensive saves** once the calculation engine is implemented: armour, Ward and Regeneration saves, with sources and conditions kept distinct.
-5. **Calculate attacks** incrementally and accurately for ordinary models, champions, characters, mounts, weapons, shooting and melee.
-6. **Apply verified effects** from joined characters, banners, special rules, magic items, spells and temporary buffs to the eligible recipients only, then recalculate when the game state changes.
-
-The screen should work well on a phone at the table and preserve the player's battle state. This is a **development target**, not a description of functionality already shipped.
-
-## What works in the v1 preview
-
-| Capability | Status |
-| --- | --- |
-| Paste and parse exported army lists | **Implemented** — 15 named layouts across four exporters |
-| Preserve original input, selections, duplicates, model groups and imported points | **Implemented** |
-| Detect export format, flag ambiguities and provide manual format selection | **Implemented** |
-| Dedicated **Enter Game Screen** after import | **Implemented in v1 preview** — character and regiment sections; read-only profiles |
-| Display imported units, model quantities, imported points and selections | **Implemented**, when present in the export |
-| Display published **base** model profiles (M / WS / BS / S / T / W / I / A / Ld) | **Implemented when source data is available**; selected modifiers are not applied |
-| Show published equipment/rule references and link to source unit pages | **Implemented for available source records**, not a complete offline rules library |
-| Generic Wizard and Level 1–4 Wizard source links | **Implemented** — recognised as general rules, independently of character legality; stronger verified unit evidence may refine the link |
-| Save and reopen imported rosters; export/backup JSON | **Implemented** — saved rosters reopen in Game Screen; character assignments auto-save in separate local storage keyed to the imported army text |
-| Cache the app shell and previously visited unit references | **Implemented as best-effort offline caching** after an online visit; browser storage and source coverage still limit availability |
-| Identify unmatched references and optionally submit an anonymous report with consent | **Implemented** |
-| Automatic complete army-specific offline reference packs | **Planned** |
-| Fully automatic source-data refresh and seamless background download | **Planned**; existing limited live-cache checks and repository index refreshes are not this complete workflow |
-| Character-to-unit assignments and expandable attached character profiles | **Implemented**, player-recorded only; eligibility not yet verified |
-| Equipment-only armour, conditional Ward and Regeneration summaries | **Implemented for the explicitly supported selected equipment/items** — not a universal save engine; scopes and source URLs shown |
-| Once-per-game Charmed Shield use tracking | **Implemented** — manual toggle persisted with character battle state |
-| Earthen Ramparts and Glittering Robe (Stage 4B) | **Implemented as manual, player-confirmed enchantments** with source, scope, duration, interaction, individual ending and offline persistence |
-| Other spells, automatic casting, attack-specific saves, shooting and combat calculations | **Planned — not implemented** |
-
-### Importing an army
-
-1. [Open the browser app](https://anthonywcurtis.github.io/old-world-game-manager/) and paste a list or select a bundled example.
-2. Review the detected exporter and layout. Change the format manually if necessary.
-3. Select **Analyse import**, then **Enter Game Screen** to open the full-page characters-and-regiments view and their defensive summaries.
-4. Inspect imported options, published profiles and the **Defence summary**. Expand *Sources, scope and conditions* to see why each save applies. For a Charmed Shield, tick **already used** once its single-use Ward has been spent.
-5. Select **Save on this device** from the Game Screen or importer, or **Backup all JSON** for a portable copy.
-
-**Supported sources:** Old World Builder (six text/Discord layouts), Ingude (three), New Recruit (three) and Old World Rankings / Battle Builder (three). See the historical [export-format details](PROJECT_HISTORY.md#supported-army-list-exports).
-
-## Proposed development order
-
-We will implement small, separately tested improvements rather than add a large, unverified rules engine all at once.
-
-| Stage | Deliverable | Acceptance principle |
-| --- | --- | --- |
-| **1. Reliable imports and data model** | One normalised representation for all supported exporters, retaining original text, provenance, quantities, selections and unresolved information | No guessed attributes, silently lost selections or changed points |
-| **2. Complete game-screen roster** | Clear unit and character cards with model profiles, command, weapons, mounts, rules, counts and equipment where sourced | Every displayed fact comes from the pasted list or identified source; unknowns are marked |
-| **3. Character assignments and offline persistence** | Assign/remove characters from either direction, view nested character profiles, save/restore unit membership and battle state | Reassignment keeps both views consistent and never duplicates a character |
-| **4. Derived profiles, saves and buffs** | Separate base attributes, equipment changes, character-only abilities, unit-granted rules and temporary effects | Every calculation has explicit scope, conditions, source and regression tests |
-| **5. Attack and combat calculations** | Verified model/champion/character/mount/weapon attacks, shooting and melee workflows | Test each rule and interaction against tow.whfb.app before enabling it |
-
-We will review design and UI together before each stage. **No combat result should be presented as verified until the underlying rules and tests support it.**
-
-## Data and offline strategy
-
-The pasted **army list**, the **reference data**, and the **live battle state** are separate:
-
-- **Imported army:** what the exporter actually supplied, including the original text, selected upgrades and its reported prices. It must not be rewritten by rule updates.
-- **Reference layer:** published unit profiles, characteristics, rules links and eventually structured effects, with original source URL, retrieval/version metadata and verification state.
-- **Battle state:** character assignments, casualties, selected spells, active effects, turn/phase and other player actions, stored separately from the imported list and source definitions.
-
-We are **keeping** the existing source-linked unit data and indexes for now: later calculations need reliable structured reference information. Deleting them in favour of links alone would lose the offline foundation. We can simplify or replace the storage implementation **after** the replacement passes data-preservation and offline tests.
-
-**Agreed target:** import any list offline, immediately retain its pasted contents, then fetch and cache **only the references relevant to that army** when connected. Reuse previously downloaded data, include applicable spell lores for its wizards, and automatically refresh valid source changes. If offline data is missing, show that honestly and complete it later without damaging the roster. Failed or unverified source updates must preserve the last usable data. The site source's access and content-reuse permissions must be respected.
-
-**Current reality:** the site already has a small unit index plus 32 version-pinned JSON shards containing 581 extracted unit records from 19 army indexes. Only shards needed for recognised roster units are requested and cached where browser storage permits. The source snapshot contains **269 unit records flagged for extraction review**; source-extracted is not equivalent to a verified gameplay effect. Other repository reference indexes mostly contain **titles and URLs**, not complete rules effects. See [reference collection notes](docs/reference-records/README.md), [source cache design](docs/live-cache-design.md), and [archived technical background](PROJECT_HISTORY.md#v04--versioned-source-backed-unit-details).
-
-**Assignment recovery:** Character memberships are stored automatically in IndexedDB under a key derived from the exact pasted army text. Reimporting the **identical export** or opening a saved copy restores them on that device. Editing the export text creates a new session. Clearing browser storage loses the memberships; the current JSON army export/backup does **not** include battle-session assignments. Browser private mode may discard the store. Check the Game Screen saving-status message before closing.
-
-**Source of truth for Warhammer rules:** [tow.whfb.app](https://tow.whfb.app). Do not invent missing characteristics, point costs, restrictions, item effects, spell eligibility or rule interpretations. Source-content caching and reuse must be compatible with its access permissions.
-
-## Stage 4A protection scope
-
-The Game Screen calculates **selected-equipment armour values** for explicitly recognised light/heavy/full plate armour and shields, **before** enemy Armour Piercing, weapon-use restrictions, magic and other modifiers. An unknown armour selection remains *not established*; unarmoured 7+ is not presented as an available saving throw.
-
-Ward and Regeneration have **separate, conditional records**, not a single combined save. A Charmed Shield is a bearer-only, single-use 5+ Ward against one wound; it remains a shield for armour when the once-per-game Ward is spent. Seed of Rebirth is bearer-only Regeneration (5+). The Loremaster's Cloak gives a 4+ Ward **only against Magic Missiles** to its bearer and, when the bearer is an independently joined character, conditionally to the unit they have joined. The Cloak selected for the Sea Master champion in the Old World Builder sample is shown as **champion-only**, not a free regiment-wide Ward. See [defence scope design](docs/superpowers/specs/2026-11-11-stage4-defence-foundation.md).
-
-**Still unresolved:** combat-specific effective armour vs AP/weapon choice, unrecognised magic armour and abilities, mounted model combinations, spell activation/expiry (including Earthen Ramparts), combat save resolution and joining eligibility. All protection data remains separate from the imported unit characteristics and points. Usage and assignments are saved on this device, not in the roster JSON backup.
-
-## Stage 4B — Manually tracked enchantments
-
-The **Magic & active effects** section identifies imported Wizard characters with the appropriate lore. Selecting **Elementalism** or **Illusion** does **not** establish which spells the Wizard actually knows. Before recording a cast, the player must confirm that the Wizard knows the spell, successfully cast it, and valid phase, range and target restrictions were met. The app does not roll casting dice, measure table distance, check front-rank eligibility or determine dispels.
-
-- **[Earthen Ramparts](https://tow.whfb.app/spell/earthen-ramparts):** 9+ Enchantment, range 15", target friendly unit. Displays a **5+ Ward against all wounds**, a defended obstacle when charged, and **cannot march or charge**. The FAQ clarifies compelled charge declarations and Counter Charge; this interface does not enforce those movement decisions.
-- **[Glittering Robe](https://tow.whfb.app/spell/glittering-robe):** 8+ Enchantment, range Self. Displays **−1 enemy To Hit** against the caster and a joined unit, **not** an armour or Ward bonus. Recording its casting ends older active Enchantments affecting any affected model, including an earlier Earthen Ramparts on the joined regiment. If the caster moves units, the app does not silently grant protection to the new regiment; it warns that applicability needs checking.
-- Both effects ordinarily last until your **next Start of Turn sub-phase**, and are **not** Remains in Play spells. Choose **End / dispelled** to end an individual spell, or **Expire at my next Start of Turn** when the correct player phase arrives. No silent time-based expiry occurs.
-- [Spells affecting joined characters](https://tow.whfb.app/characters/spells-characters) can also extend a whole-unit effect to attached models, but **joining legality remains player-controlled and unverified**. These conditional effects are never added to an unrelated character.
-- Active spell records are saved in the existing **battle_sessions** IndexedDB store alongside character assignments and spent Charmed Shields, keyed to the exact army import. The exported roster JSON does **not** yet include battle session state.
-
-**Not yet supported:** other enchantments, automatic spell knowledge/generation, dice, dispel mechanics, automatically validating rank/phase/range, combat-effective save resolution, full magic effect interaction and turn automation. The rules register is intentionally small and auditable.
-
-## Accuracy principles
-
-- **Recognised ≠ legal:** a matched reference identifies an option; it does not certify list legality, army composition or points.
-- **Wizard rule link ≠ eligible Wizard level:** `Wizard` links to [Wizards](https://tow.whfb.app/magic/wizards) and `Level 1 Wizard`–`Level 4 Wizard` to [Levels of Wizardry](https://tow.whfb.app/magic/levels-of-wizardry); only individually verified character pages establish available levels and upgrades.
-- **Base ≠ effective:** published base profiles must not be silently replaced with equipped, buffed or mounted values.
-- **Scopes matter:** a character's personal save or special rule cannot automatically become a unit-wide effect. Only verified rules establish the recipient and duration.
-- **Unknown ≠ invalid:** preserve unmatched or incomplete selections and show their uncertainty.
-- **Provenance matters:** track exact tow.whfb.app links and verification/version state. Preserve the original imported text and distinguish player choices from published options.
-- **Offline first:** parsing must never fail just because live references are unavailable; cached data is a convenience, not a prerequisite for retaining the pasted list.
-
-## Repository and developer guide
-
-| Location | Responsibility |
-| --- | --- |
-| [`docs/`](docs/) | Static mobile website; the GitHub Pages publication directory |
-| [`docs/parser.js`](docs/parser.js) | Multi-exporter parsing and data normalisation |
-| [`docs/army-roster-page.js`](docs/army-roster-page.js) | Mobile Game Screen with two-way character assignments and nested published profiles |
-| [`docs/unit-data.js`](docs/unit-data.js) and [`docs/unit-data/`](docs/unit-data/) | Version-pinned source-backed unit index, shards and browser caching |
-| [`docs/unit-selection-matcher.js`](docs/unit-selection-matcher.js) | Conservative, source-scoped upgrade reference matching |
-| [`docs/reference-records/`](docs/reference-records/) | Source-indexed reference collections, primarily names and links |
-| [`docs/game-screen-model.js`](docs/game-screen-model.js) and [`docs/army-state.js`](docs/army-state.js) | Read-only source/roster projection and legacy saved-army restoration |
-| [`docs/defence-engine.js`](docs/defence-engine.js) | Source-verified limited equipment-only and conditional armour/Ward/Regeneration calculations |
-| [`docs/spell-engine.js`](docs/spell-engine.js) and [`docs/spell-controls.js`](docs/spell-controls.js) | Player-confirmed enchantment lifecycle, scope, UI, rule links and manual expiration |
-| [`docs/sw.js`](docs/sw.js) and [`docs/offline.js`](docs/offline.js) | Versioned offline app-shell cache and best-effort registration |
-| [`docs/battle-session.js`](docs/battle-session.js) and [`docs/battle-session-store.js`](docs/battle-session-store.js) | Assignment rules and separate automatically saved IndexedDB battle-session store |
-| [`tests/`](tests/) | Parser, matching, offline, integration and mobile browser regression tests |
-| [`.github/workflows/`](.github/workflows/) | CI, source indexing and deployment-related automation |
-| [`PROJECT_HISTORY.md`](PROJECT_HISTORY.md) | Earlier version notes, source-collection decisions and debugging history |
-| [`docs/REPOSITORY_CLEANUP.md`](docs/REPOSITORY_CLEANUP.md) | Non-destructive GitHub cleanup audit and follow-up actions |
-
-The app is built with **static HTML, CSS and JavaScript**. Node.js supports tests and repository tooling; normal imports do not require an app server. Optional anonymous unmatched reporting uses a separate Cloudflare Worker and requires explicit user consent.
-
-Run from the repository root:
-
-```bash
-node --check docs/app.js
-node --check docs/live-source.js
-node --test tests/*.test.mjs
+```powershell
+node server.js
 ```
 
-For the latest test status, use [GitHub Actions](https://github.com/AnthonyWCurtis/old-world-game-manager/actions). Do not merge code or publish a new build based only on a previous successful test run.
+then open `http://127.0.0.1:3000/` in your browser.
 
-## v1 preview release limits
+Opening `index.html` directly from disk still shows the parsed names, but live lookup needs the local server, so the page will report that the live lookup is unavailable. Close the server window (or press Ctrl+C) to stop it.
 
-The v1 Stage 3 milestone records character memberships without pretending to check legality or apply special rules. The Character section and each regiment show synchronised assignment controls. Multiple characters may be recorded in one unit, and each character is assigned to at most one unit. Each attached character expands to show their separate imported selections and available published **base** characteristics. Character joins, moves and removals do **not** affect imported points, equipment or stats. Review [Characters & Units](https://tow.whfb.app/characters/characters-and-units), [Fly](https://tow.whfb.app/special-rules/fly) and [Ethereal](https://tow.whfb.app/special-rules/ethereal) when checking legality.
+## Current milestone
 
-The Service Worker caches the static app shell for offline relaunch after the initial online visit; source unit shards must already be cached to show their statistics offline. Browser storage may be evicted, so keep a JSON backup. This cache does not mirror full tow.whfb.app rules pages or make unverified source-extracted facts authoritative.
+- Responsive landing page with an army-list paste area, Clear input and Process list controls.
+- Recognises the Characters, Core Units, Special Units and Rare Units sections.
+- Extracts top-level entry names, retains any explicit leading model quantity separately from the clean name (for example `34 Lothern Sea Guard`), removes trailing points annotations, and retains each occurrence's subordinate selection lines in their original wording and order.
+- Preserves entry order and duplicates, and shows each entry's original OWB section.
+- Checks each distinct name once against the live tow.whfb.app source (opening `http://127.0.0.1:3000/` server-side, reading `__NEXT_DATA__.props.pageProps.entry`) and verifies the returned source name before accepting a match. Successfully retrieved units are cached in memory for 10 minutes and concurrent requests share one fetch (failures are never cached); the global catalogues are fetched concurrently once per server process and sent once per lookup response rather than duplicated per unit, so repeat imports of the same army are near-instant.
+- Shows matched units with a chevron control, and clearly marks names with no live match instead of inventing one.
+- Displays the total number of extracted entries and a clear message when none are recognised.
+- Shows the original pasted text and returns to the landing page with the input retained.
+- Keeps the Clear input control working, including clearing any validation message.
+- Selecting a matched entry expands its details inline underneath that entry: the source title when available, a table of every profile the source supplies (profile name, then M, WS, BS, S, T, W, I, A, Ld, with values shown exactly as supplied), and an Equipment section showing the equipment selected for that occurrence in the pasted list, verified against the live source. Standard selections are shown in off-white and additional (optional) selections in soft green. Selecting the same entry again collapses it; opening another entry closes the previous one. The rest of the results and the original list stay visible, and expanding or collapsing does not repeat the live lookup. Duplicate occurrences expand independently using the same retrieved record but their own selections.
+- Model quantities from the pasted list are shown before the unit name on each row. Entries without an explicit quantity show no quantity.
+- Only selections resolved against live source records as equipment are shown as equipment. The pool combines records linked from the matched unit with the global equipment catalogue (fetched once and cached in memory; a global failure falls back to unit-only resolution), admitting only records carrying the source's equipment rule type (verified against live payloads to cover equipment only, distinct from its special-rule and formation rule types), retaining their source IDs and merging only identical identities, so special rules, magic items, mounts and command-linked records are excluded even inside take-option paragraphs. Meaningful qualifiers are preserved and never discarded: exact qualified matches are preferred, then exact bare, then relaxed pluralisation matching, and unknown or conflicting qualifiers stay unverified. A selection is standard only when its source record is in the unit's standard equipment; otherwise a resolved selection is additional. Unresolved selections are listed individually in their original wording, never guessed. Unselected optional equipment is never shown.
+- Each expanded entry also has a Special Rules section. Standard (inherent) special rules come from the matched source record; selected special rules are resolved against records linked from the matched unit combined with the global special-rule catalogue. Only records carrying the source's special-rule type (verified against live payloads across factions) enter this pool — equipment, formations and all other rule types are excluded, and classification is by source identity, never by name. Parenthetical parameters are preserved: `Fly (10)` does not match a bare `Fly`. Standard rules are shown in off-white and verified additional rules in soft blue. When a selected rule replaces a standard one (for example Veteran replacing Valour of Ages), the replaced rule is not shown as held. Selections matched to neither equipment nor special rules are listed individually under "Not verified against the live source:" in their original wording.
+- Unmatched and failed entries cannot be expanded.
+- Selected command upgrades and character roles appear in a Command section beneath Special Rules: faction-named champions (verified against the unit's own champion profile and upgrade wording, including the bare named form), standard bearers and musicians (verified against the unit's upgrade wording), plus General and Battle Standard Bearer shown honestly as imported designations with no source record. Compound lines such as `Sea Master (champion) [The Loremaster's Cloak]` resolve the command part separately from the attached magic item, which stays visible with its owner as unresolved (partial) until magic-item support arrives. Unselected command upgrades are never shown.
+- Displayed record names use consistent Title Case (every word capitalised, including "of"/"the"/"and") as a presentation-only format; the original pasted text, matching keys and source records are never modified.
+- Match diagnostics (on by default; toggle in the results heading, preference remembered): a small status dot sits beside each entry name with a resolved/total selection count, and beside each equipment item, special rule and unresolved selection. Green means verified against source data, amber means ambiguous candidates, red means a proven contradiction (qualifier mismatch or already-claimed selection; or a unit with no live match after a successful lookup), and grey means no matching record, an unsupported/not-yet-implemented category, a pending lookup, or the global catalogue being unavailable. Diagnostic dots are independent of the equipment/special-rule text colours, and explanations are available by touch, keyboard focus or activation without relying on colour alone. Diagnostics describe matching coverage only — they are not an army legality check. Turning diagnostics off hides the dots and counts completely.
+- Selected magic items appear in a Magic Items section (soft purple) beneath Command, resolved against the live source's global magic-item catalogue combined with unit-linked records — including magic weapons, which are shown as magic items, not ordinary equipment. Magic items attached to a command upgrade (e.g. `High Helm (champion) [Ring Of Fury]`) display under their owner with independent resolution and are not duplicated in the general Magic Items section. Only selected items are shown, at their source identities; genuinely ambiguous names stay unresolved rather than guessed.
+- Selected mounts display in a Mount section (soft orange names): the mount's profiles are appended to the characteristics table as their own rows alongside the rider's (values exactly as supplied, never combined), with the mount's inherent equipment and special rules kept separate from the rider's. Mount attachments such as a chariot bolt thrower resolve under the mount, never duplicated into rider equipment. `On Foot` shows as an imported designation. Inherent cavalry/chariot steed profiles already present in a unit are preserved without duplication. Mounts are recognised only from verified mounted-on links in the owning unit's source record.
+- Wizard selections appear in a Magic section: the wizard designation (shown honestly as an imported designation), the selected wizard level verified against the unit's structured level evidence, and the selected magic lore verified against the unit's structured lore access — each with its own diagnostic dot, so a compound like `Wizard [Level 3 Wizard]` is fully resolved only when every component verifies. A selected lore carries an expandable list of its source-backed spells (signature spells marked, with casting values and ranges exactly as supplied); selecting a lore never implies its spells are known, and bound spells stay with their owning magic item. Lore spell data is fetched lazily per referenced lore and shared between wizards.
+- Selected weapons show a Weapon Characteristics table (Weapon / Range / S / AP, with weapon-specific special rules beneath each row) using source-backed profiles fetched lazily for the weapons actually selected — ordinary and mount weapons by their linked source records, magic weapons from their embedded catalogue profiles (shown in purple). Values are reproduced exactly as supplied, including expressions like `S+1` or `-1(-2)`; armour and shields get no invented rows, and mount/command-owned weapons stay in their owner sections.
+- **Copy All Debug Info** (beside Match diagnostics) copies a structured Markdown report to the clipboard for acceptance testing: application version, export timestamp, source availability and cache/retrieval statistics, the original army list verbatim, a resolution summary with diagnostic counts by reason, and per-occurrence resolved details (profiles, equipment, special rules, command, magic items, mounts/profiles, weapon characteristics, wizard/lore/spells, unresolved selections) plus per-selection diagnostics (original text, classification, owner, status, reason code, explanation, source IDs/URLs and ambiguous candidates). It is built from the existing lookup results — no extra requests — works with panels collapsed and regardless of the diagnostics toggle, and never includes global catalogues, raw payloads or credentials.
+- Cross-faction matching (V7.08.2) resolves descriptively-worded equipment ("Tusks", "calloused hide", "Hooves") to their linked source records only where source prose evidences the equivalence; quantity prefixes ("20x Shields"), multiple `+` attachments, slash-named records and cost annotations resolve generically; imported designations (General, bare Wizard) are counted as accepted but never as source-verified. Six-army acceptance results (259 verified + 10 designations / 279 lines; 10 honest remainers documented) are in `acceptance-fixtures/before-after-report.md`.
+- V7.08.2.1 refinements: quantities render in panel and export display lines; champion components show their verified profile name; inherent model-group weapons stay under their own group heading; designation-tailed unit names and mounted-usage-condition options resolve generically from record evidence. Per-army before/after in `acceptance-fixtures/before-after-report-v70821.md`. The local `references/` JSON mirror is a development/investigation archive only — the application is online-only and never reads it.
+- Clickable descriptions (V7.09): verified special rules (standard/additional, including parameterised templates shown verbatim such as "Fly (X)"), equipment (including weapons and armour) and magic items are interactive — activating one opens a compact inline panel beneath the entry with the source record's own wording (effects text primary; flavour introduction shown distinctly when present), without leaving the workspace or disturbing the expanded unit. Dismiss with the same entry, the panel Close button, or Esc (focus returns to the entry); only one panel is open at a time. Descriptions resolve strictly by source identity: text embedded in already-fetched records is reused with no extra requests, while records resolved only through the global catalogues are fetched once on first activation (`/api/description`, identity-validated) and cached thereafter; loading and honest unavailable states (with retry) are shown where needed. Unresolved or ambiguous entries are never clickable and are never guessed. Diagnostic dots and their toggle operate independently.
+- Complete magic & spell information (V7.10): available spells in the Magic section are clickable into the same description panel (type, casting value and range from structured source fields; signature spells marked; effects text verbatim with the leading summary table not duplicated), riding the existing lazy lore fetch at zero extra import requests, with a lazy identity-validated path for standalone-only spells. Magic items carrying bound spells — linked in the source by identity — show a compact `Bound: <Spell> (Power Level N)` sub-line under their owner (direct, command-attached or mount-owned), clickable into the same panel; the power level appears only where the source states it (never substituted from the spell's casting value) and is honestly absent otherwise. Bound spells stay distinct from wizard-selected lore spells and never enter selection counts. Explicitly imported known-spell selections are not yet resolved (no OWB syntax evidence in the acceptance armies; deferred pending a genuine sample export). The debug export lists bound-spell relationships (owning item, spell source ID, verified power level, and type/range where already fetched) and spell types in available-spell lines, built solely from resolved data.
+- Interactive known-spell selection (V7.10.1): each Wizard's available-spell list has circular selection controls beside the spell names — select the spells your Wizard knows after generation, with a live `Known: X` counter, a "Show known spells only" filter, and a per-Wizard reset. Selections use the existing cyan spell colour; unselected spells stay muted but readable; spell names remain independently clickable for descriptions (clicking a name never changes selection, and selecting never opens a description). Duplicate Wizard occurrences keep independent selections, state survives expand/collapse, description and diagnostics toggles within an import, and clears on every new import; bound spells stay on their items and are never counted. No maximum, signature limit or legality rule is enforced, and nothing is auto-selected. Selection is client-side session state only (zero network requests) and the debug export lists player-selected known spells distinctly from available and bound spells.
+- Identity & ownership corrections (V7.10.2): units whose source slug differs from the generated slug (e.g. Treeman Ancient, General Hans von Löwenhacke) now resolve through a lazily built, validated identity index fetched once from the source's sitemap (single request, TTL-cached, built only after a slug miss; every hint is re-validated by name and source ID before acceptance, and discovery failures report honestly as lookup-unavailable rather than not-found). Designation-tailed names with multiple "of" phrases resolve by longest evidenced base. Ownership is corrected throughout: command-owned equipment and special rules appear only under their owner (never duplicated into rider sections or tables), the same source record can be held independently by rider and owner in either selection order, mount weapons are deduplicated within their owner, replacement suppression is owner-scoped, and source group labels that differ slightly from the unit name group correctly for display. Matching totals for the six acceptance armies are unchanged; independent Ultracode audits are preserved in `ULTRACODE-AUDIT-V7101.md` and `ULTRACODE-AUDIT-V7102.md`.
+- Retrieval & input resilience (V7.10.3): all upstream fetches pass through one bounded FIFO gate (maximum eight concurrent; duplicates and warm-cache hits never queue; slots release on success, failure, timeout and body-read errors), so large or simultaneous imports can no longer fan out to hundreds of simultaneous source requests. Army-list parsing is linear-time (adversarial heading-like input that previously froze the tab now parses in milliseconds) and tolerates common heading variants; unrecognised heading-like lines are counted and reported in a companion notice instead of silently discarding their section (content under them remains skipped — entries are never guessed). Malformed or pathological source records are isolated per record: deeply nested or oversized rich text fails only that record honestly as unavailable, valid sibling units in the same import still resolve, truncated evidence is never presented as verified, and a single malformed magic item can no longer poison the whole catalogue (valid items remain available with the pool honestly marked degraded). Independent targeted verification is preserved in `ULTRACODE-AUDIT-V7103.md`.
+- Regression hardening (V7.10.4, tests-only): the suite now also covers page-level transport failure and recovery (lookup rejection, HTTP errors, bad JSON, stale-state isolation, clipboard fallback), the real HTTP server surface on ephemeral ports (limits, boundaries, methods, validation), and mock-DOM fidelity (event bubbling/stopPropagation outcomes, focus ownership, initial hidden state), with mutation-verified genuineness. Rendered-only behaviours are codified as an agent-run headless-browser checklist in `tests/BROWSER-CHECKS.md` (BC-01…BC-04). No production behaviour changed in this milestone.
+- Points and army validation are not implemented.
 
-## Privacy, backups and limitations
+## Tests
 
-Imported army lists are parsed in the browser and are not automatically uploaded. Saved lists are local to the browser/device, may disappear when browser storage is cleared and are **not** yet synchronised across devices. Use JSON backup/export when the roster matters. Opt-in unmatched reports contain limited reference context, not an automatic upload of the full list.
+Node.js is required to run the tests. From the V7 project folder, run:
 
-**Not yet available:** automatic join-legality verification, full spell lore coverage, automatic casting/buff validation, full offline rules text, combat-effective saves, attacks, combat resolution, independent points validation or army legality validation. These remain future stages rather than claims about the current site.
-
-This is a fan-made project, not an official Games Workshop product.
-
-## Stage 1 rules coverage baseline
-
-See [coverage report](docs/rules-coverage/report.md), [methodology](docs/rules-coverage/methodology.md), [audit](docs/rules-coverage/audit.md) and [dependency-ordered backlog](docs/rules-coverage/backlog.md). Rebuild with `node scripts/build-rules-coverage.mjs`; verify with `node scripts/build-rules-coverage.mjs --check`. Source indexing, manual reminders and partial calculations are separate from complete implementation; a whole-game denominator is not yet established.
+```powershell
+node --test tests/parser.test.js tests/lookup.test.js
+```
