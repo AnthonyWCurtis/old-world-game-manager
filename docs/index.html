@@ -503,15 +503,6 @@
       }
     }
 
-    .entry-title {
-      margin: 0 0 10px;
-      color: var(--gold);
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 15px;
-      font-style: italic;
-      line-height: 1.45;
-    }
-
     .profile-table {
       width: 100%;
       border-collapse: collapse;
@@ -529,7 +520,7 @@
 
     .profile-table th,
     .profile-table td {
-      padding: 9px 8px;
+      padding: 6px 7px;
       border-bottom: 1px solid rgba(191, 174, 137, 0.1);
       text-align: center;
       white-space: nowrap;
@@ -556,11 +547,6 @@
 
     .profile-scroll {
       overflow-x: auto;
-    }
-
-    .derived-origin {
-      color: var(--muted);
-      font-size: 11px;
     }
 
     /* V7.12.4: weapon special rules render inline under the weapon
@@ -599,10 +585,83 @@
       font-weight: 600;
     }
 
+    /* V7.12.5 compact interface: tighter section rhythm, no duplicate
+       heading blocks. Collapsible sections (Equipment / Special Rules /
+       Magic Items / Command) toggle their body only. */
     .equipment-section {
-      margin-top: 16px;
-      padding-top: 14px;
+      margin-top: 10px;
+      padding-top: 9px;
       border-top: 1px solid rgba(191, 174, 137, 0.12);
+    }
+
+    .section-collapse-toggle {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 0;
+      border: 0;
+      background: none;
+      color: #cbd1d9;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .section-collapse-chevron {
+      flex: 0 0 auto;
+      width: 7px;
+      height: 7px;
+      border-right: 1.5px solid var(--muted);
+      border-bottom: 1.5px solid var(--muted);
+      transform: rotate(45deg);
+      transition: transform 160ms ease;
+    }
+
+    .section-collapse-toggle[aria-expanded="false"] .section-collapse-chevron {
+      transform: rotate(-45deg);
+    }
+
+    .derived-char {
+      color: #86efac;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    button.derived-char {
+      padding: 1px 2px;
+      border: 0;
+      background: none;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .weapon-owner-row td {
+      padding: 5px 7px 3px;
+      border-bottom: 1px solid rgba(191, 174, 137, 0.16);
+      color: var(--gold-bright);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-align: left;
+      white-space: normal;
+    }
+
+    .weapon-select {
+      width: 16px;
+      height: 16px;
+      margin: 0 7px 0 0;
+      vertical-align: -3px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .weapon-ab-cell {
+      text-align: center;
     }
 
     .equipment-heading {
@@ -4070,12 +4129,9 @@ Created with "Old World Builder"
         inner.append(header);
       }
 
-      if (result.title) {
-        const title = document.createElement("p");
-        title.className = "entry-title";
-        title.textContent = toDisplayTitleCase(result.title);
-        inner.append(title);
-      }
+      // V7.12.5: the repeated unit title line is removed (the panel
+      // header already names the unit). result.title flavoured text is
+      // no longer rendered as a duplicate heading.
 
       // Rider profiles first, then verified selected-mount profiles
       // (V7.07.6): appended as their own rows (never combined, never
@@ -4099,6 +4155,21 @@ Created with "Old World Builder"
         }
       }
       const profiles = [...riderProfiles, ...mountProfileRows];
+      // V7.12.5 dynamic characteristics: cell references per profile row
+      // are retained so weapon selection can append soft-green derived
+      // brackets beneath the original (white) values. Rendering is
+      // deferred until after weapon rows are built (weapon table +
+      // characteristics always visible at the top of the panel).
+      const charCellRefs = profiles.map(() => ({})); // profileIndex -> {col: td}
+      const charBaseValues = profiles.map((profile) => {
+        const base = {};
+        for (const column of characteristicColumns) {
+          const value = profile[column];
+          base[column] = typeof value === "string" || typeof value === "number" ? String(value) : "";
+        }
+        return base;
+      });
+      let characteristicsScroll = null;
       if (profiles.length > 0) {
         const scroll = document.createElement("div");
         scroll.className = "profile-scroll";
@@ -4124,7 +4195,7 @@ Created with "Old World Builder"
         table.append(head);
 
         const body = document.createElement("tbody");
-        for (const profile of profiles) {
+        profiles.forEach((profile, profileIndex) => {
           const row = document.createElement("tr");
           const label = document.createElement("th");
           label.scope = "row";
@@ -4136,20 +4207,20 @@ Created with "Old World Builder"
           row.append(label);
           for (const column of characteristicColumns) {
             const cell = document.createElement("td");
-            const value = profile[column];
-            cell.textContent = typeof value === "string" || typeof value === "number" ? String(value) : "";
+            cell.textContent = charBaseValues[profileIndex][column];
+            charCellRefs[profileIndex][column] = cell;
             row.append(cell);
           }
           body.append(row);
-        }
+        });
         table.append(body);
         scroll.append(table);
-        inner.append(scroll);
+        characteristicsScroll = scroll;
       } else {
         const empty = document.createElement("p");
         empty.className = "profile-empty";
         empty.textContent = "No characteristics are available from the live source for this unit.";
-        inner.append(empty);
+        characteristicsScroll = empty;
       }
 
       const resolved = resolvedOutcome || findSelectedEquipment(result, selections);
@@ -4291,6 +4362,39 @@ Created with "Old World Builder"
         // offensive) — absence of evidence is not enhancement.
         return hasWeaponProfiles(item) ? "equipment-offensive" : "equipment-other";
       }
+      // V7.12.5: weapon groups collected across rider/command/mount
+      // rendering and appended as ONE compact combined table after the
+      // characteristics (see insertion point below).
+      const pendingWeaponGroups = [];
+      // V7.12.5 collapsible sections: heading becomes a toggle button;
+      // body starts expanded (all information preserved/visible) and
+      // collapses independently. `body` is the section content element
+      // (list or wrapper) whose hidden flag toggles.
+      let collapseCounter = 0;
+      function makeCollapsible(section, headingText, body) {
+        collapseCounter += 1;
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "section-collapse-toggle";
+        toggle.setAttribute("aria-expanded", "true");
+        const bodyId = `${panelId}-section-${collapseCounter}`;
+        body.id = bodyId;
+        toggle.setAttribute("aria-controls", bodyId);
+        const chevron = document.createElement("span");
+        chevron.className = "section-collapse-chevron";
+        chevron.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.textContent = headingText;
+        toggle.append(chevron, label);
+        toggle.addEventListener("click", (event) => {
+          if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+          const collapsed = body.hidden === true;
+          body.hidden = !collapsed;
+          toggle.setAttribute("aria-expanded", String(collapsed));
+        });
+        section.insertBefore(toggle, section.firstChild);
+        return toggle;
+      }
       // Command section (V7.07.4): selected command upgrades/roles only,
       // beneath Equipment and Special Rules. Attached items stay visible
       // with their owner; partial compounds never read as fully verified.
@@ -4300,10 +4404,6 @@ Created with "Old World Builder"
       if (commandEntries.length > 0) {
         const commandSection = document.createElement("section");
         commandSection.className = "equipment-section command-section";
-        const commandHeading = document.createElement("h3");
-        commandHeading.className = "equipment-heading";
-        commandHeading.textContent = "Command";
-        commandSection.append(commandHeading);
         const commandList = document.createElement("ul");
         commandList.className = "equipment-list command-list";
         for (const entryData of commandEntries) {
@@ -4346,6 +4446,7 @@ Created with "Old World Builder"
           }
         }
         commandSection.append(commandList);
+        makeCollapsible(commandSection, "Command", commandList);
         inner.append(commandSection);
         // Command-owned weapon characteristics (V7.07.8.1): verified
         // command attachments with profiles render under their owner
@@ -4367,16 +4468,27 @@ Created with "Old World Builder"
         };
         const commandWeaponRows = weaponRowsFor(commandWeaponItems, commandAnnotate);
         if (commandWeaponRows.length > 0) {
-          inner.append(renderWeaponTable(commandWeaponRows, "command-weapons", ""));
+          // Per-head groups (Reviewer P1-2): each command head owns its
+          // rows under its own key; a head name derives from the
+          // verified champion profile name when present, else the
+          // selection text — never assumed "Champion" for other roles.
+          const headGroups = new Map(); // ownerKey -> {label, rows}
+          for (const row of commandWeaponRows) {
+            const ownerEntry = commandEntries.find((e) => e.kind === "attachment" && e.item === row.item);
+            const headEntry = ownerEntry ? commandEntries.find((e) => e.selection === ownerEntry.selection && e.kind !== "attachment") : null;
+            const headLabel = (headEntry && headEntry.name) || "Command";
+            const ownerKey = `command:${headLabel}`;
+            if (!headGroups.has(ownerKey)) {
+              headGroups.set(ownerKey, { label: toDisplayTitleCase(headLabel), ownerKey, rows: [] });
+            }
+            headGroups.get(ownerKey).rows.push({ ...row, ownerInfo: commandAnnotate(row.item) });
+          }
+          for (const group of headGroups.values()) pendingWeaponGroups.push(group);
         }
       }
 
       const equipmentSection = document.createElement("section");
       equipmentSection.className = "equipment-section";
-      const equipmentHeading = document.createElement("h3");
-      equipmentHeading.className = "equipment-heading";
-      equipmentHeading.textContent = "Equipment";
-      equipmentSection.append(equipmentHeading);
 
       if (selectedEquipment.length > 0) {
         const list = document.createElement("ul");
@@ -4412,6 +4524,7 @@ Created with "Old World Builder"
           itemsInGroup += 1;
         }
         equipmentSection.append(list);
+        makeCollapsible(equipmentSection, "Equipment", list);
       }
       // Empty sections hidden entirely (V7.11): no empty-state text.
       if (selectedEquipment.length > 0) {
@@ -4501,51 +4614,48 @@ Created with "Old World Builder"
         }
         return rows;
       }
-      // Honest owner label for a weapon table (V7.12.1 Step 2a): verified
-      // unit name for direct/rider-owned rows, source-evidenced group label
-      // for inherent groups. Mount/command tables are AGGREGATED across
-      // potential owners (per-owner splitting deferred) and keep generic
-      // headings — never a single mount/head name. Returns null for generic.
-      function weaponTableLabelFor(item) {
-        if (!item || item.mountOwned === true || item.commandOwned === true) {
-          return null;
+      // (V7.12.5: per-table heading helpers removed — the combined
+      // table uses per-owner separator rows instead; dead code deleted.)
+      // V7.12.5 dynamic characters: Armour Bane parameter from the
+      // verified profile special-rules segment (identity-resolved rule
+      // record reused for the AB pop-up). Absent segment -> em-dash.
+      function weaponArmourBane(profile) {
+        const text = profile && typeof profile.specialRulesText === "string" ? profile.specialRulesText : null;
+        if (!text) return null;
+        const segments = text.split(",").map((part) => part.trim()).filter(Boolean);
+        for (const segment of segments) {
+          const m = segment.match(/^Armour Bane\s*\(([^)]+)\)$/i);
+          if (m) return { parameter: m[1].trim(), segment };
         }
-        if (item.group && !isRiderOwned(item)) {
-          return toDisplayTitleCase(item.group);
-        }
-        return result.name ? toDisplayTitleCase(result.name) : null;
+        return null;
       }
-      // One label for every row in a table. Renderer callers retain their
-      // existing ownership partitions; only presentation is sourced here.
-      // Any mixed mount/command-owned content stays generic.
-      function weaponTableLabelForRows(rows) {
-        if (!rows || rows.length === 0) return null;
-        const labels = [...new Set(rows.map(({ item }) => weaponTableLabelFor(item)))];
-        return labels.length === 1 ? labels[0] : null;
-      }
-      function renderWeaponTable(rows, ownerClass, forcedLabel) {
-        // Callers pass an explicit label for every table: "" deliberately
-        // forces the generic aggregated heading; non-empty names the unit
-        // or inherent group. Omitted label retains the fail-closed row join.
-        const tableLabel = typeof forcedLabel === "string"
-          ? (forcedLabel !== "" ? forcedLabel : null)
-          : weaponTableLabelForRows(rows);
+      // V7.12.5: ONE compact combined weapon table. Columns exactly
+      // Weapon | Range | S | AP | AB. Range/S/AP show ORIGINAL source
+      // values verbatim (V7.12.4 number-only derivation superseded in
+      // the table: derivation now lives in the dynamic characteristics
+      // brackets). AB shows the Armour Bane parameter, clickable via
+      // the identity-resolved rule record. Owner groups (rider / mount /
+      // champion / crew) separate rows with small owner labels; rows
+      // never move between owners. Weapon names are selectable
+      // (checkbox) — selection drives dynamic characteristics only.
+      const weaponSelectionState = new Map(); // rowKey -> {ownerKey, derived, checked, refresh}
+      let weaponRowCounter = 0;
+      function renderWeaponTable(groups) {
         const weaponSection = document.createElement("section");
         weaponSection.className = "equipment-section weapon-section";
         const weaponHeading = document.createElement("h3");
         weaponHeading.className = "equipment-heading";
-        const headingText = tableLabel ? `Weapon Characteristics (${tableLabel})` : "Weapon Characteristics";
-        weaponHeading.textContent = headingText;
+        weaponHeading.textContent = "Weapon Characteristics";
         weaponSection.append(weaponHeading);
         const scroll = document.createElement("div");
         scroll.className = "profile-scroll";
         const table = document.createElement("table");
-        table.className = `profile-table weapon-table ${ownerClass || ""}`.trim();
+        table.className = "profile-table weapon-table";
         const caption = document.createElement("caption");
-        caption.textContent = headingText;
+        caption.textContent = "Weapon Characteristics";
         table.append(caption);
         const headerRow = document.createElement("tr");
-        for (const column of ["Weapon", "Range", "S", "AP"]) {
+        for (const column of ["Weapon", "Range", "S", "AP", "AB"]) {
           const heading = document.createElement("th");
           heading.scope = "col";
           heading.textContent = column;
@@ -4555,42 +4665,173 @@ Created with "Old World Builder"
         head.append(headerRow);
         table.append(head);
         const body = document.createElement("tbody");
-        for (const { item, profile, derived } of rows) {
-          const row = document.createElement("tr");
-          const weaponCell = document.createElement("th");
-          weaponCell.scope = "row";
-          weaponCell.className = `${hasWeaponProfiles(item) ? "equipment-offensive" : (item.category === "magicItem" ? "magic-item" : "")} weapon-name-cell`.trim();
-          const multiple = rows.filter((candidate) => candidate.item === item).length > 1;
-          const nameSpan = document.createElement("span");
-          nameSpan.className = "weapon-name";
-          nameSpan.textContent = `${quantityPrefixForDisplay(item)}${toDisplayTitleCase(multiple && profile.name ? `${item.text} (${profile.name})` : item.text)}`;
-          weaponCell.append(nameSpan);
-          // V7.12.4: weapon special rules move inline beneath the weapon
-          // name (same cell) instead of a separate centred row. Range/S/AP
-          // stay aligned with the weapon name; no extra column.
-          const rulesNode = weaponSpecialRulesNode(profile);
-          if (rulesNode) weaponCell.append(rulesNode);
-          row.append(weaponCell);
-          const cellValues = [profile.range, derived ? String(derived.value) : profile.strength, profile.armourPiercing];
-          cellValues.forEach((value, idx) => {
-            const cell = document.createElement("td");
-            cell.textContent = weaponDisplayValue(value);
-            if (idx === 1 && derived) {
-              cell.title = `${derived.original} → ${derived.value} (owner ${derived.ownerNames.join(", ") || "unit"}, S${derived.ownerS}${derived.shared ? ", shared profile value" : ""})`;
-              cell.setAttribute("data-derived-strength", derived.original);
-              // V7.12.4: the panel shows the calculated number only. The
-              // original expression is preserved as data-derived-strength
-              // (this attribute) and in full in the debug export — never
-              // lost, just no longer rendered beside the number.
+        const nonEmptyGroups = (groups || []).filter((g) => g && Array.isArray(g.rows) && g.rows.length > 0);
+        for (const group of nonEmptyGroups) {
+          if (nonEmptyGroups.length > 1) {
+            const ownerRow = document.createElement("tr");
+            ownerRow.className = "weapon-owner-row";
+            const ownerCell = document.createElement("td");
+            ownerCell.colSpan = 5;
+            ownerCell.textContent = group.label || "Weapons";
+            ownerRow.append(ownerCell);
+            body.append(ownerRow);
+          }
+          for (const { item, profile, derived, ownerInfo } of group.rows) {
+            const rowKey = `weapon-row-${weaponRowCounter}`;
+            weaponRowCounter += 1;
+            const row = document.createElement("tr");
+            row.setAttribute("data-weapon-row", rowKey);
+            const weaponCell = document.createElement("th");
+            weaponCell.scope = "row";
+            weaponCell.className = `${hasWeaponProfiles(item) ? "equipment-offensive" : (item.category === "magicItem" ? "magic-item" : "")} weapon-name-cell`.trim();
+            const multiple = group.rows.filter((candidate) => candidate.item === item).length > 1;
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "weapon-select";
+            checkbox.setAttribute("data-weapon-select", rowKey);
+            checkbox.checked = derived != null;
+            checkbox.setAttribute("aria-label", `Select ${toDisplayTitleCase(item.text)} for calculated characteristics`);
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "weapon-name";
+            nameSpan.textContent = `${quantityPrefixForDisplay(item)}${toDisplayTitleCase(multiple && profile.name ? `${item.text} (${profile.name})` : item.text)}`;
+            weaponCell.append(checkbox, nameSpan);
+            const rulesNode = weaponSpecialRulesNode(profile);
+            if (rulesNode) weaponCell.append(rulesNode);
+            row.append(weaponCell);
+            // Range | S (original) | AP — AB handled separately below.
+            for (const value of [profile.range, profile.strength, profile.armourPiercing]) {
+              const cell = document.createElement("td");
+              cell.textContent = weaponDisplayValue(value);
+              row.append(cell);
             }
-            row.append(cell);
-          });
-          body.append(row);
+            const abCell = document.createElement("td");
+            abCell.className = "weapon-ab-cell";
+            const ab = weaponArmourBane(profile);
+            abCell.setAttribute("data-ab", ab ? ab.parameter : "");
+            if (ab) {
+              const record = weaponRuleRecordFor(ab.segment);
+              if (record && isClickableRecord(record)) {
+                const triggerItem = { ...record, name: ab.segment };
+                const trigger = makeRecordDescriptionTrigger(triggerItem, "weapon-ab-link", ab.parameter);
+                abCell.append(trigger);
+              } else {
+                // Parameter extracted from verified profile text; the
+                // rule record itself could not be identity-resolved, so
+                // the value stays plain (never a guessed description).
+                abCell.textContent = ab.parameter;
+              }
+            } else {
+              abCell.textContent = "—";
+            }
+            row.append(abCell);
+            body.append(row);
+            weaponSelectionState.set(rowKey, {
+              ownerKey: group.ownerKey || "",
+              derived: derived || null,
+              ownerInfo: ownerInfo || null,
+              item, profile,
+              checkbox,
+              row,
+              refresh: null
+            });
+            checkbox.addEventListener("change", () => applyWeaponSelection(rowKey));
+          }
         }
         table.append(body);
         scroll.append(table);
         weaponSection.append(scroll);
         return weaponSection;
+      }
+      // V7.12.5 dynamic characteristics: the checked derived weapons'
+      // modifiers apply to their verified owner's characteristics row.
+      // Only unconditional S/S+n derivations (wcDerivedStrength already
+      // refuses conditional profiles) and the generic "Extra Attacks"
+      // +1 Attacks derive brackets; fixed/symbolic/conditional weapons
+      // never modify characteristics. Tapping a bracket opens its
+      // breakdown in the shared description panel.
+      function refreshDynamicCharacteristics() {
+        profiles.forEach((unused, profileIndex) => {
+          for (const column of characteristicColumns) {
+            const cell = charCellRefs[profileIndex][column];
+            if (!cell) continue;
+            cell.textContent = charBaseValues[profileIndex][column];
+          }
+        });
+        const byOwnerColumn = new Map(); // `${ownerKey}|${column}` -> [entries]
+        for (const state of weaponSelectionState.values()) {
+          if (!state.checkbox || !state.checkbox.checked || !state.derived) continue;
+          const ownerKey = state.ownerKey;
+          const d = state.derived;
+          const push = (column, text, detail, value) => {
+            const key = `${ownerKey}|${column}`;
+            if (!byOwnerColumn.has(key)) byOwnerColumn.set(key, []);
+            byOwnerColumn.get(key).push({ text, detail, value: typeof value === "number" ? value : -Infinity });
+          };
+          push("S", `[${d.value}]`, `${toDisplayTitleCase(state.item.text)}: ${d.original} with owner ${d.ownerNames.join(", ") || "unit"} base S${d.ownerS} gives S${d.value}.`, d.value);
+          // Extra Attacks: exact normalised segment match only (a
+          // parenthesised qualifier such as "Extra Attacks (Charging)"
+          // is NOT unconditional +1 and earns no bracket). Guarded:
+          // unmapped owner or non-integer base A simply skips.
+          const attacksText = typeof state.profile.specialRulesText === "string" ? state.profile.specialRulesText : "";
+          const segments = attacksText.split(",").map((part) => part.trim()).filter(Boolean);
+          const hasExtraAttacks = segments.some((segment) => normalizeTokens(segment).join(" ") === "extra attacks");
+          const ownerBase = state.ownerProfileIndex === undefined ? null : charBaseValues[state.ownerProfileIndex];
+          if (hasExtraAttacks && ownerBase && /^\d+$/.test(ownerBase["A"])) {
+            push("A", `[${Number(ownerBase["A"]) + 1}]`, `${toDisplayTitleCase(state.item.text)}: Extra Attacks gives +1 Attack (A${ownerBase["A"]} → A${Number(ownerBase["A"]) + 1}).`, Number(ownerBase["A"]) + 1);
+          }
+        }
+        for (const [key, entries] of byOwnerColumn.entries()) {
+          const sepAt = key.lastIndexOf("|");
+          const ownerKey = key.slice(0, sepAt);
+          const column = key.slice(sepAt + 1);
+          const profileIndex = ownerProfileIndexByKey.get(ownerKey);
+          if (profileIndex === undefined) continue;
+          const cell = charCellRefs[profileIndex][column];
+          if (!cell) continue;
+          // One bracket shows the STRONGEST (max) derived value; all
+          // checked weapons stay individually listed in the breakdown.
+          const bracket = entries.reduce((best, entry) => (entry.value > best.value ? entry : best), entries[0]);
+          const trigger = document.createElement("button");
+          trigger.type = "button";
+          trigger.className = "derived-char";
+          trigger.textContent = ` ${bracket.text}`;
+          trigger.setAttribute("aria-label", bracket.detail);
+          trigger.addEventListener("click", (event) => {
+            if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+            openBreakdownPanel(trigger, column === "S" ? "Strength" : "Attacks", entries.map((e) => e.detail).join("\n"));
+          });
+          const spacer = document.createElement("span");
+          spacer.textContent = " ";
+          cell.append(spacer, trigger);
+        }
+      }
+      const ownerProfileIndexByKey = new Map();
+      function applyWeaponSelection(rowKey) {
+        const state = weaponSelectionState.get(rowKey);
+        if (!state) return;
+        refreshDynamicCharacteristics();
+      }
+      function openBreakdownPanel(trigger, title, text) {
+        const wrapper = ensureRecordOverlay();
+        const panel = recordPanelEl;
+        recordOverlayGeneration += 1;
+        panel._recordGeneration = recordOverlayGeneration;
+        panel._recordClosed = false;
+        panel._recordRequestInFlight = null;
+        panel._recordTrigger = trigger;
+        if (panel._recordTitle) panel._recordTitle.textContent = title;
+        if (panel._recordIntro) { panel._recordIntro.textContent = ""; panel._recordIntro.hidden = true; }
+        if (panel._recordBody) { panel._recordBody.textContent = text; panel._recordBody.hidden = false; }
+        if (panel._recordMeta) { panel._recordMeta.textContent = "Calculated from selected weapon (base-profile arithmetic)"; panel._recordMeta.hidden = false; }
+        if (panel._recordTable) { panel._recordTable.textContent = ""; panel._recordTable.hidden = true; }
+        if (panel._recordRetry) panel._recordRetry.hidden = true;
+        panel._recordItem = null;
+        openRecordPanel = { trigger, panel, item: null };
+        trigger.setAttribute("aria-expanded", "true");
+        wrapper.hidden = false;
+        if (panel._recordCloseButton && typeof panel._recordCloseButton.focus === "function") panel._recordCloseButton.focus();
+        setBackgroundInert(true);
+        acquireRecordScrollLock();
       }
       // Inherent model ownership (V7.08.2.1 §3): rider items are those
       // in the unit-named group (or ungrouped). Items whose group names a
@@ -4615,10 +4856,15 @@ Created with "Old World Builder"
         : wcSharedS(result.unitProfile);
       const riderWeaponRows = weaponRowsFor(riderWeaponItems, riderAnnotate);
       if (riderWeaponRows.length > 0) {
-        inner.append(renderWeaponTable(riderWeaponRows, "rider-weapons"));
+        pendingWeaponGroups.unshift({
+          label: result.name ? toDisplayTitleCase(result.name) : "Riders",
+          ownerKey: "rider",
+          rows: riderWeaponRows.map((row) => ({ ...row, ownerInfo: riderAnnotate(row.item) }))
+        });
       }
-      // One weapon table per additional inherent model group, headed by
-      // the group label (source-evidenced grouping preserved end-to-end).
+      // Additional inherent model groups (V7.08.2.1 §3): their weapons
+      // join the combined table under their own owner label (source-
+      // evidenced grouping preserved end-to-end).
       const inherentGroups = [...new Set(selected
         .filter((item) => (item.category === "equipment" || item.category === "magicItem") && item.mountOwned !== true && item.commandOwned !== true && item.group && !isRiderOwned(item))
         .map((item) => item.group))];
@@ -4626,16 +4872,16 @@ Created with "Old World Builder"
         const groupItems = selected.filter((item) => item.group === groupLabel && item.mountOwned !== true && item.commandOwned !== true);
         const groupRows = weaponRowsFor(groupItems, () => wcGroupOwnerS(groupLabel, result.unitProfile) || wcSharedS(result.unitProfile));
         if (groupRows.length > 0) {
-          inner.append(renderWeaponTable(groupRows, "inherent-group-weapons", toDisplayTitleCase(groupLabel)));
+          pendingWeaponGroups.push({
+            label: toDisplayTitleCase(groupLabel),
+            ownerKey: `group:${groupLabel}`,
+            rows: groupRows.map((row) => ({ ...row, ownerInfo: wcGroupOwnerS(groupLabel, result.unitProfile) || wcSharedS(result.unitProfile) }))
+          });
         }
       }
 
       const specialSection = document.createElement("section");
       specialSection.className = "equipment-section";
-      const specialHeading = document.createElement("h3");
-      specialHeading.className = "equipment-heading";
-      specialHeading.textContent = "Special Rules";
-      specialSection.append(specialHeading);
 
       // Replacement semantics: a matched selected rule suppresses the standard
       // rule it replaces (pairs derived server-side from options prose).
@@ -4695,6 +4941,7 @@ Created with "Old World Builder"
         });
         list.append(line);
         specialSection.append(list);
+        makeCollapsible(specialSection, "Special Rules", list);
       }
       if (displayedSpecial.length > 0) {
         inner.append(specialSection);
@@ -4708,10 +4955,6 @@ Created with "Old World Builder"
       if (directMagicItems.length > 0) {
         const magicSection = document.createElement("section");
         magicSection.className = "equipment-section magic-section";
-        const magicHeading = document.createElement("h3");
-        magicHeading.className = "equipment-heading";
-        magicHeading.textContent = "Magic Items";
-        magicSection.append(magicHeading);
         const magicList = document.createElement("ul");
         magicList.className = "equipment-list magic-list";
         const magicLine = document.createElement("li");
@@ -4734,6 +4977,7 @@ Created with "Old World Builder"
         });
         magicList.append(magicLine);
         magicSection.append(magicList);
+        makeCollapsible(magicSection, "Magic Items", magicList);
         inner.append(magicSection);
       }
 
@@ -5047,10 +5291,23 @@ Created with "Old World Builder"
             const mountWeaponRows = weaponRowsFor(mountWeaponItems, mountAnnotate);
             if (mountWeaponRows.length > 0 && !mountWeaponTableRendered) {
               mountWeaponTableRendered = true;
-              const wcLine = document.createElement("li");
-              wcLine.className = "equipment-line mount-weapon-line";
-              wcLine.append(renderWeaponTable(mountWeaponRows, "mount-weapons", ""));
-              mountList.append(wcLine);
+              // Per-record owner keys (Reviewer P1-2): each row keys to
+              // its OWN mount record (inherent via containing record;
+              // attachment via its selection outcome's mount). Duplicate
+              // keys from identical items share the same record key.
+              const mountGroups = new Map();
+              for (const row of mountWeaponRows) {
+                const attOutcome = (resolved.selectionOutcomes || []).find((o) =>
+                  (o.components || []).some((c) => c.kind === "mount-attachment" && c.item === row.item));
+                const attRecord = attOutcome ? (attOutcome.components || []).find((c) => c.kind === "mount" && c.record)?.record : null;
+                const rec = attRecord || mountEntries.find((e) => e.kind === "mount" && e.record && (e.record.equipment || []).includes(row.item))?.record || record;
+                const ownerKey = `mount:${rec.id || rec.name || "mount"}`;
+                if (!mountGroups.has(ownerKey)) {
+                  mountGroups.set(ownerKey, { label: rec.name ? toDisplayTitleCase(rec.name) : "Mount", ownerKey, rows: [] });
+                }
+                mountGroups.get(ownerKey).rows.push({ ...row, ownerInfo: mountAnnotate(row.item) });
+              }
+              for (const group of mountGroups.values()) pendingWeaponGroups.push(group);
             }
             if (mountSpecials.length > 0) {
               mountSubheading("Special Rules");
@@ -5132,6 +5389,67 @@ Created with "Old World Builder"
         unresolvedSection.append(unresolvedList);
         inner.append(unresolvedSection);
       }
+
+      // V7.12.5 insertion: characteristics + the ONE combined weapon
+      // table sit immediately below the header (always visible), before
+      // the collapsible Equipment / Special Rules / Magic / Mount
+      // sections. Owner profile rows map to PER-RECORD keys with the
+      // SAME norm used for derivation (wcNormKey — singularises, strips
+      // trailing parens): rider rows own "rider", mount rows own
+      // "mount:<record id>", inherent groups own "group:<label>",
+      // command heads own "command:<head name>". Ambiguous mappings
+      // (two profile rows claiming one key, or a group matching zero/
+      // many rows) fail closed: no bracket is drawn for that key.
+      const registerOwnerProfile = (key, profileIndex) => {
+        if (ownerProfileIndexByKey.has(key)) {
+          ownerProfileIndexByKey.set(key, -1); // ambiguous: fail closed
+          return;
+        }
+        ownerProfileIndexByKey.set(key, profileIndex);
+      };
+      profiles.forEach((profile, profileIndex) => {
+        if (mountProfileRows.includes(profile)) {
+          // Find the mount record whose unitProfile contains this row.
+          let matchedRecord = null;
+          for (const outcome of (resolved.selectionOutcomes || [])) {
+            const component = (outcome.components || []).find((c) => c.kind === "mount" && c.record && (c.record.unitProfile || []).includes(profile));
+            if (component) { matchedRecord = component.record; break; }
+          }
+          if (matchedRecord) registerOwnerProfile(`mount:${matchedRecord.id || matchedRecord.name || "mount"}`, profileIndex);
+          return;
+        }
+        const profileNorm = wcNormKey(profile.Name || "");
+        const groupForProfile = inherentGroups.find((g) => wcNormKey(g) === profileNorm);
+        if (groupForProfile) {
+          registerOwnerProfile(`group:${groupForProfile}`, profileIndex);
+        } else if (!ownerProfileIndexByKey.has("rider")) {
+          ownerProfileIndexByKey.set("rider", profileIndex);
+        }
+      });
+      // Command heads: exact profile-Name match (mirror of derivation);
+      // multiple heads map to distinct keys, ambiguous fail closed.
+      for (const entryData of (resolved.commandSelections || [])) {
+        if (entryData.kind !== "attachment" && entryData.name) {
+          const idx = profiles.findIndex((p) => p && p.Name === entryData.name);
+          if (idx >= 0) registerOwnerProfile(`command:${entryData.name}`, idx);
+        }
+      }
+      // Characteristics first, then the combined weapon table.
+      if (characteristicsScroll) {
+        inner.insertBefore(characteristicsScroll, inner.children[1] || null);
+      }
+      if (pendingWeaponGroups.length > 0) {
+        const combined = renderWeaponTable(pendingWeaponGroups);
+        // Insert directly after characteristics.
+        const anchor = characteristicsScroll && characteristicsScroll.nextSibling;
+        inner.insertBefore(combined, anchor || null);
+      }
+      // Attach profile indices AFTER the table exists (selection state
+      // is populated by renderWeaponTable), then draw brackets.
+      for (const state of weaponSelectionState.values()) {
+        state.ownerProfileIndex = ownerProfileIndexByKey.get(state.ownerKey);
+      }
+      refreshDynamicCharacteristics();
 
       panel.append(inner);
       return panel;
@@ -5384,7 +5702,7 @@ Created with "Old World Builder"
     // --- Copy All Debug Info (V7.08.1, Fast Mode) -------------------------
     // Built ONLY from existing lookup results + per-occurrence resolution
     // outcomes (never DOM scraping, no extra requests/resolver passes).
-    const APP_VERSION = "V7.12.4";
+    const APP_VERSION = "V7.12.5";
     const SOURCE_ORIGIN = "https://tow.whfb.app";
     function debugSourceUrl(result) {
       if (!result || typeof result.slug !== "string" || !result.slug) {
@@ -5401,21 +5719,37 @@ Created with "Old World Builder"
       const lines = [`  - ${rows.map((profile) => `${titleCase ? toDisplayTitleCase(profile.Name || "") : (profile.Name || "")}: ${cols.map((col) => `${col} ${profile[col] === undefined || profile[col] === null || profile[col] === "" ? "-" : profile[col]}`).join(", ")}`).join("; ")}`];
       return lines.join("\n");
     }
+    // V7.12.5 export mirrors the panel combined table: original source
+    // Range/S/AP verbatim plus the extracted Armour Bane parameter.
+    // Derived Strength provenance is retained in parentheses after S so
+    // no calculation evidence is lost in the export.
+    function debugArmourBane(profile) {
+      const text = profile && typeof profile.specialRulesText === "string" ? profile.specialRulesText : null;
+      if (!text) return null;
+      for (const segment of text.split(",").map((part) => part.trim()).filter(Boolean)) {
+        const m = segment.match(/^Armour Bane\s*\(([^)]+)\)$/i);
+        if (m) return m[1].trim();
+      }
+      return null;
+    }
     function debugWeaponRowsMarkdown(weaponRows) {
       if (!weaponRows || weaponRows.length === 0) {
         return null;
       }
       const lines = weaponRows.map(({ item, profile, quantity, derived }) => {
         const range = weaponDisplayValue(profile.range);
-        const strength = derived
-          ? `${derived.value} (${derived.original}; owner ${derived.ownerNames.join(", ") || "unit"} S${derived.ownerS}${derived.shared ? ", shared" : ""})`
-          : weaponDisplayValue(profile.strength);
+        const strength = weaponDisplayValue(profile.strength);
         const ap = weaponDisplayValue(profile.armourPiercing);
+        const ab = debugArmourBane(profile);
+        const abText = ab !== null ? ab : "—";
+        const derivedText = derived
+          ? ` (derived ${derived.value} from ${derived.original}; owner ${derived.ownerNames.join(", ") || "unit"} S${derived.ownerS}${derived.shared ? ", shared" : ""})`
+          : "";
         const rules = profile.specialRulesText ? ` — ${profile.specialRulesText}` : "";
         const profileLabel = profile && typeof profile.name === "string" && profile.name
           ? ` [profile: ${toDisplayTitleCase(profile.name)}]` : "";
         const qty = quantity ? `${quantity}x ` : "";
-        return `  - ${qty}${toDisplayTitleCase(item.text)}${profileLabel}: Range ${range}; S ${strength}; AP ${ap}${rules}`;
+        return `  - ${qty}${toDisplayTitleCase(item.text)}${profileLabel}: Range ${range}; S ${strength}${derivedText}; AP ${ap}; AB ${abText}${rules}`;
       });
       return lines.join("\n");
     }
