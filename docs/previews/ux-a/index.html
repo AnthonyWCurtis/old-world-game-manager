@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UX Proposal A — Refined Companion</title>
+  <style>
+    :root {
+      --gold: #d8b873;
+      --gold-dark: #a68c4f;
+      --bg-dark: #1a1612;
+      --bg-panel: #2a2420;
+      --bg-card: #342e28;
+      --text-primary: #e8e4dc;
+      --text-secondary: #b8b0a4;
+      --text-muted: #8a8278;
+      --green-adjusted: #7fb069;
+      --red-expended: #c44536;
+      --border-subtle: rgba(216, 184, 115, 0.2);
+    }
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      line-height: 1.5;
+      padding: 12px;
+    }
+    
+    .header {
+      text-align: center;
+      padding: 16px;
+      border-bottom: 2px solid var(--gold-dark);
+      margin-bottom: 20px;
+    }
+    
+    .header h1 {
+      color: var(--gold);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    
+    .header .subtitle {
+      color: var(--text-secondary);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    
+    .experimental-banner {
+      background: rgba(216, 184, 115, 0.15);
+      border: 1px solid var(--gold-dark);
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: var(--gold);
+      text-align: center;
+    }
+    
+    .army-header {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    
+    .army-name {
+      color: var(--gold);
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    
+    .army-points {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+    
+    .unit-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    
+    .unit-header {
+      padding: 12px 16px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.2s;
+    }
+    
+    .unit-card.expanded .unit-header {
+      border-bottom-color: var(--border-subtle);
+    }
+    
+    .unit-name {
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 15px;
+    }
+    
+    .unit-toggle {
+      color: var(--gold);
+      font-size: 18px;
+      transition: transform 0.2s;
+    }
+    
+    .unit-card.expanded .unit-toggle {
+      transform: rotate(90deg);
+    }
+    
+    .unit-content {
+      display: none;
+      padding: 16px;
+    }
+    
+    .unit-card.expanded .unit-content {
+      display: block;
+    }
+    
+    .section {
+      margin-bottom: 16px;
+    }
+    
+    .section-heading {
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      padding: 4px 8px;
+      background: rgba(216, 184, 115, 0.1);
+      border-radius: 4px;
+    }
+    
+    .profile-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    
+    .profile-cell {
+      text-align: center;
+      padding: 8px 4px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 4px;
+    }
+    
+    .profile-label {
+      color: var(--text-muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    
+    .profile-value {
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 700;
+    }
+    
+    .profile-value.adjusted {
+      color: var(--green-adjusted);
+    }
+    
+    .weapon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    
+    .weapon-table th {
+      text-align: left;
+      padding: 8px;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    
+    .weapon-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .weapon-row {
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    
+    .weapon-row:hover {
+      background: rgba(216, 184, 115, 0.05);
+    }
+    
+    .weapon-row.active {
+      background: rgba(127, 176, 105, 0.1);
+    }
+    
+    .weapon-name {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    
+    .weapon-stat {
+      color: var(--text-secondary);
+      font-family: monospace;
+    }
+    
+    .rule-list {
+      list-style: none;
+    }
+    
+    .rule-item {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+    }
+    
+    .rule-item:last-child {
+      border-bottom: none;
+    }
+    
+    .rule-name {
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    
+    .rule-desc {
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.4;
+      display: none;
+    }
+    
+    .rule-item.expanded .rule-desc {
+      display: block;
+    }
+    
+    .single-use-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+    }
+    
+    .single-use-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+    
+    .single-use-item.expired .item-name {
+      color: var(--red-expended);
+      text-decoration: line-through;
+    }
+    
+    .item-name {
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+    
+    .nav-links {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    
+    .nav-link {
+      color: var(--gold);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 8px 12px;
+      border: 1px solid var(--gold-dark);
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+    
+    .nav-link:hover {
+      background: rgba(216, 184, 115, 0.1);
+    }
+    
+    @media (min-width: 768px) {
+      body { max-width: 600px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="experimental-banner">
+    ⚠️ EXPERIMENTAL UX PROPOSAL — NOT PRODUCTION
+  </div>
+  
+  <div class="header">
+    <h1>Refined Companion</h1>
+    <div class="subtitle">Proposal A — Evolution of existing design</div>
+  </div>
+  
+  <div class="army-header">
+    <div class="army-name">Twin Star of Avelorn</div>
+    <div class="army-points">1,997 points · High Elves</div>
+  </div>
+  
+  <div class="unit-card expanded">
+    <div class="unit-header" onclick="toggleUnit(this)">
+      <span class="unit-name">Prince on Dragon Lair</span>
+      <span class="unit-toggle">▶</span>
+    </div>
+    <div class="unit-content">
+      <div class="section">
+        <div class="section-heading">Characteristics</div>
+        <div class="profile-grid">
+          <div class="profile-cell">
+            <div class="profile-label">M</div>
+            <div class="profile-value adjusted">6</div>
+          </div>
+          <div class="profile-cell">
+            <div class="profile-label">WS</div>
+            <div class="profile-value">5+</div>
+          </div>
+          <div class="profile-cell">
+            <div class="profile-label">BS</div>
+            <div class="profile-value">3+</div>
+          </div>
+          <div class="profile-cell">
+            <div class="profile-label">S</div>
+            <div class="profile-value">4</div>
+          </div>
+          <div class="profile-cell">
+            <div class="profile-label">T</div>
+            <div class="profile-value">4</div>
+          </div>
+          <div class="profile-cell">
+            <div class="profile-label">W</div>
+            <div class="profile-value">5</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="section">
+        <div class="section-heading">Combat</div>
+        <table class="weapon-table">
+          <thead>
+            <tr>
+              <th>Weapon</th>
+              <th>R</th>
+              <th>A</th>
+              <th>WS</th>
+              <th>S</th>
+              <th>AP</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="weapon-row active" onclick="selectWeapon(this)">
+              <td class="weapon-name">Halberd</td>
+              <td class="weapon-stat">—</td>
+              <td class="weapon-stat">4</td>
+              <td class="weapon-stat">5+</td>
+              <td class="weapon-stat">×2</td>
+              <td class="weapon-stat">-2</td>
+            </tr>
+            <tr class="weapon-row" onclick="selectWeapon(this)">
+              <td class="weapon-name">Hand Weapon</td>
+              <td class="weapon-stat">—</td>
+              <td class="weapon-stat">4</td>
+              <td class="weapon-stat">5+</td>
+              <td class="weapon-stat">×1</td>
+              <td class="weapon-stat">0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="section">
+        <div class="section-heading">Defence</div>
+        <div class="profile-grid">
+          <div class="profile-cell">
+            <div class="profile-label">Armour</div>
+            <div class="profile-value">3+</div>
+          </div>
+          <div class="profile-cell">
+            <div class="profile-label">Ward</div>
+            <div class="profile-value">5+</div>
+          </div>
+          <div class="profile-cell">
+            <div class="profile-label">Regen</div>
+            <div class="profile-value">5+</div>
+          </div>
+        </div>
+        <div class="single-use-item">
+          <input type="checkbox" id="opal" onchange="toggleExpired(this)">
+          <label for="opal" class="item-name">Opal Amulet (2+ ward, 1 use)</label>
+        </div>
+      </div>
+      
+      <div class="section">
+        <div class="section-heading">Special Rules</div>
+        <ul class="rule-list">
+          <li class="rule-item" onclick="toggleRule(this)">
+            <div class="rule-name">Dragon Lair</div>
+            <div class="rule-desc">This model is riding a dragon. Add 1 to the rider's Attack characteristic and re-roll failed attack rolls.</div>
+          </li>
+          <li class="rule-item" onclick="toggleRule(this)">
+            <div class="rule-name">High Elf</div>
+            <div class="rule-desc">This model uses High Elf rules for all game mechanics.</div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  
+  <div class="nav-links">
+    <a href="../ux-b/" class="nav-link">Proposal B →</a>
+    <a href="../../" class="nav-link">← Back to App</a>
+  </div>
+  
+  <script>
+    function toggleUnit(header) {
+      header.parentElement.classList.toggle('expanded');
+    }
+    
+    function selectWeapon(row) {
+      const tbody = row.parentElement;
+      tbody.querySelectorAll('.weapon-row').forEach(r => r.classList.remove('active'));
+      row.classList.add('active');
+    }
+    
+    function toggleRule(item) {
+      item.classList.toggle('expanded');
+    }
+    
+    function toggleExpired(checkbox) {
+      const item = checkbox.parentElement;
+      if (checkbox.checked) {
+        item.classList.add('expired');
+      } else {
+        item.classList.remove('expired');
+      }
+    }
+  </script>
+</body>
+</html>
