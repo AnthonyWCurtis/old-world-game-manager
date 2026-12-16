@@ -1,4 +1,4 @@
 {
-  "version": "V7.12.9",
-  "releaseNotes": "V7.12.9 reorganises the expanded unit view for battle use: Characteristics, Magic, Shooting, Combat, Additional Attacks, Defence, Equipment, Special Rules, Magic Items, Command. Weapons now split into Shooting and Combat tables by their verified range (breath weapons count as shooting), Combat headings show each owner's Attacks, and exactly one combat weapon is active per owner — Hand Weapon by default, alternatives override it, and a mandatory magic weapon cannot be bypassed. Stomp Attacks and Impact Hits appear under Additional Attacks with source-verified Strength and Armour Piercing. Defence is now an aligned table with single-use items listed directly beneath it, sharing the same expended state. Weapon-dependent shield effects and charge conditions arrive in a later milestone."
+  "version": "V7.12.10",
+  "releaseNotes": "V7.12.10 makes existing battle profiles easier to read and use: visible Shooting, Combat, Additional Attacks and Defence headings; aligned Armour, Ward and Regen columns; more room for attack names and original weapon values; and tappable combat weapon names and defence values. All calculations, matching, weapon selection rules, spell and battle state, and source descriptions are retained. Charge conditions and weapon-dependent shield effects remain deferred."
 }
