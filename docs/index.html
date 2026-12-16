@@ -115,12 +115,233 @@
 
     .version-tag {
       padding: 7px 11px;
+      font: inherit;
       border: 1px solid var(--border);
       border-radius: 999px;
+      background: transparent;
       color: #d7c49f;
       font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.14em;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .version-tag:hover {
+      border-color: rgba(216, 184, 115, 0.55);
+      color: var(--gold-bright);
+    }
+
+    /* --- Application update view (V7.12.7) --- */
+    .version-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 8, 16, 0.62);
+    }
+
+    .version-panel {
+      width: min(92vw, 420px);
+      max-height: min(82dvh, 640px);
+      overflow: auto;
+      padding: 20px 22px 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-raised);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .version-panel-eyebrow {
+      margin: 0 0 6px;
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    .version-panel-title {
+      margin: 0 0 10px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--gold-bright);
+    }
+
+    .version-panel-line {
+      margin: 0 0 6px;
+      color: #cbd1d9;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .version-panel-notes {
+      margin: 10px 0 4px;
+      padding: 10px 12px;
+      border: 1px solid rgba(191, 174, 137, 0.18);
+      border-radius: 10px;
+      background: rgba(11, 18, 32, 0.55);
+      color: #cbd1d9;
+      font-size: 12.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .version-panel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .update-toast {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 65;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: min(calc(100vw - 20px), 430px);
+      padding: 11px 14px 12px;
+      border: 1px solid rgba(147, 197, 253, 0.4);
+      border-radius: 12px;
+      background: var(--surface-raised);
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.5);
+    }
+
+    .update-toast.is-syncing {
+      border-color: rgba(147, 197, 253, 0.5);
+    }
+
+    .update-toast.is-success {
+      border-color: rgba(134, 239, 172, 0.55);
+    }
+
+    .update-toast.is-attention {
+      border-color: rgba(252, 211, 77, 0.5);
+    }
+
+    .update-toast-icon {
+      display: inline-flex;
+      flex: 0 0 auto;
+      margin-top: 1px;
+      color: #93c5fd;
+    }
+
+    .update-toast.is-success .update-toast-icon {
+      color: #86efac;
+    }
+
+    .update-toast.is-attention .update-toast-icon {
+      color: #fcd34d;
+    }
+
+    .update-toast-sync {
+      animation: owc-spin 1.1s linear infinite;
+    }
+
+    @keyframes owc-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .update-toast-body {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .update-toast-title {
+      margin: 0;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .update-toast-detail {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .update-toast-bar-wrap {
+      margin: 9px 0 0;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(147, 197, 253, 0.18);
+      overflow: hidden;
+    }
+
+    .update-toast-bar {
+      display: block;
+      height: 100%;
+      width: 38%;
+      border-radius: 999px;
+      background: #93c5fd;
+      animation: owc-slide 1.25s ease-in-out infinite alternate;
+    }
+
+    .update-toast.is-success .update-toast-bar-wrap {
+      background: rgba(134, 239, 172, 0.2);
+    }
+
+    .update-toast.is-success .update-toast-bar {
+      width: 100%;
+      background: #86efac;
+      animation: none;
+    }
+
+    @keyframes owc-slide {
+      from { transform: translateX(-60%); }
+      to { transform: translateX(185%); }
+    }
+
+    .update-toast-actions {
+      display: flex;
+      gap: 8px;
+      margin: 11px 0 0;
+    }
+
+    .update-toast-button {
+      min-height: 32px;
+      padding: 6px 14px;
+      border: 1px solid rgba(147, 197, 253, 0.5);
+      border-radius: 999px;
+      background: rgba(59, 110, 190, 0.22);
+      color: #bfdbfe;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .update-toast-button-later {
+      border-color: rgba(167, 176, 189, 0.4);
+      background: transparent;
+      color: #cbd1d9;
+    }
+
+    .update-toast-button:hover,
+    .update-toast-button:focus-visible {
+      border-color: var(--gold-bright);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .update-toast-sync {
+        animation-duration: 3s;
+      }
+
+      .update-toast-bar {
+        animation: none;
+        width: 100%;
+        opacity: 0.75;
+      }
     }
 
     main {
@@ -1407,7 +1628,7 @@
           <span class="brand-subtitle">COMPANION</span>
         </span>
       </a>
-      <span class="version-tag">VERSION 7</span>
+      <button id="versionLabel" class="version-tag" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="versionOverlay" aria-label="Version V7.12.6. Check for updates"></button>
     </header>
 
     <main>
@@ -1490,9 +1711,57 @@
       <span>OLD WORLD COMPANION · V7</span>
       <span>Built for the tabletop</span>
     </footer>
+
+    <div id="versionOverlay" class="version-overlay" hidden>
+      <div class="version-panel" role="dialog" aria-labelledby="versionPanelTitle">
+        <p class="version-panel-eyebrow">Old World Companion</p>
+        <h2 id="versionPanelTitle" class="version-panel-title">Version</h2>
+        <p id="versionPanelCurrent" class="version-panel-line"></p>
+        <p id="versionPanelStatus" class="version-panel-line" role="status" aria-live="polite"></p>
+        <div id="versionPanelNotes" class="version-panel-notes" hidden></div>
+        <div class="version-panel-actions">
+          <button id="versionPanelCheck" class="button-secondary" type="button">Check for Updates</button>
+          <button id="versionPanelClose" class="button-secondary" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="updateToast" class="update-toast" hidden role="status" aria-live="polite">
+      <span class="update-toast-icon" aria-hidden="true">
+        <svg id="updateToastSyncIcon" class="update-toast-sync" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M20 12a8 8 0 1 1-2.34-5.66" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M20.5 3.5v4h-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <svg id="updateToastTickIcon" class="update-toast-tick" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+          <path d="M4.5 12.5 9.5 17.5 19.5 6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <svg id="updateToastAmberIcon" class="update-toast-amber" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+          <path d="M12 4v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="12" cy="17" r="1.6" fill="currentColor"/>
+        </svg>
+      </span>
+      <div class="update-toast-body">
+        <p id="updateToastTitle" class="update-toast-title"></p>
+        <p id="updateToastDetail" class="update-toast-detail"></p>
+        <p id="updateToastBarWrap" class="update-toast-bar-wrap" aria-hidden="true"><span id="updateToastBar" class="update-toast-bar"></span></p>
+        <p id="updateToastActions" class="update-toast-actions" hidden>
+          <button id="updateToastNow" class="update-toast-button" type="button">Update Now</button>
+          <button id="updateToastLater" class="update-toast-button update-toast-button-later" type="button">Later</button>
+        </p>
+      </div>
+    </div>
   </div>
 
   <script src="parser.js"></script>
+  <script>
+  // V7.12.7: the release manifest is fetched with a cache-busting
+  // query so a stale cached manifest can never hide an update. This
+  // helper is intentionally outside (and before) the main script.
+  window.__owcStampReleaseManifestUrl = function (url) {
+    var separator = url.indexOf("?") === -1 ? "?" : "&";
+    return url + separator + "v=" + Date.now();
+  };
+  </script>
   <script>
     // API base: same-origin ('' ) everywhere except the deployed GitHub
     // Pages site, which calls the Cloudflare Worker. DEPLOY-PLACEHOLDER:
@@ -6011,7 +6280,7 @@ Created with "Old World Builder"
     // --- Copy All Debug Info (V7.08.1, Fast Mode) -------------------------
     // Built ONLY from existing lookup results + per-occurrence resolution
     // outcomes (never DOM scraping, no extra requests/resolver passes).
-    const APP_VERSION = "V7.12.6";
+    const APP_VERSION = "V7.12.7";
     const SOURCE_ORIGIN = "https://tow.whfb.app";
     function debugSourceUrl(result) {
       if (!result || typeof result.slug !== "string" || !result.slug) {
@@ -6684,7 +6953,7 @@ Created with "Old World Builder"
       return payload.results;
     }
 
-    armyListForm.addEventListener("submit", async (event) => {
+    async function handleArmyListSubmit(event) {
       event.preventDefault();
       // Any submit dismisses the description overlay (reviewer P2-b):
       // starting an import supersedes whatever was being read.
@@ -6712,9 +6981,14 @@ Created with "Old World Builder"
       currentExportState = null;
       // Known-spell selections are per-import player state (V7.10.1):
       // cleared here with the other stale state, never seeded from a
-      // previous import and never persisted.
-      knownSpellSelections = new Map();
-      knownSpellFilters = new Map();
+      // previous import and never persisted. V7.12.7 update-restore is
+      // the single sanctioned exception: restoreSessionState sets
+      // pendingKnownSeed BEFORE invoking this handler, and it is
+      // applied here (before rendering) instead of clearing.
+      const seed = pendingKnownSeed;
+      pendingKnownSeed = null;
+      knownSpellSelections = seed && seed.knownSpells ? seed.knownSpells : new Map();
+      knownSpellFilters = seed && seed.spellFilters ? seed.spellFilters : new Map();
       if (entries.length > 0 && typeof fetch === "function") {
         try {
           lookupResults = await lookupEntries(entries);
@@ -6728,7 +7002,10 @@ Created with "Old World Builder"
         lookupFailed = true;
       }
       showCompanionPage(originalInput, entries, lookupResults, lookupFailed, lookupSharedPools, parsed.skippedHeadingLines, parsed.armyTotal, parsed.sectionPoints);
-    });
+      // V7.12.7: a processed army is the session worth protecting.
+      sessionHasProcessedArmy = true;
+    }
+    armyListForm.addEventListener("submit", handleArmyListSubmit);
 
     clearButton.addEventListener("click", () => {
       armyListInput.value = "";
@@ -6737,6 +7014,691 @@ Created with "Old World Builder"
     });
 
     backButton.addEventListener("click", showLandingPage);
+
+    // =====================================================================
+    // Application update check + sync notification (V7.12.7)
+    // ---------------------------------------------------------------------
+    // A lightweight release manifest (version.json, same origin) is the
+    // only authority for "is there a newer build?". It is checked on
+    // startup and on return to the tab (rate-limited, single-flight), and
+    // manually from the version label. Application updates are entirely
+    // separate from catalogue updates (which ride /api/lookup and are
+    // never signalled here). No service worker is introduced.
+    //
+    // Session protection: a reload only ever happens automatically when
+    // there is nothing worth losing (no processed army, untouched example
+    // text). Otherwise the user chooses Update Now / Later; Update Now
+    // preserves the recoverable session (army text, known spells, weapon
+    // selections, expanded entry) in sessionStorage and restores it on
+    // the next load, re-running the normal submit pipeline. A pending
+    // marker survives the reload so the green success toast appears only
+    // once the NEW version is genuinely running, and a per-version
+    // attempt record prevents reload loops when propagation lags.
+    // =====================================================================
+    const OWC_RELEASE_MANIFEST_URL = "version.json";
+    const OWC_VERSION_CHECK_MIN_INTERVAL_MS = 15 * 60 * 1000;
+    const OWC_UPDATE_TOAST_SUCCESS_MS = 3000;
+    const OWC_UPDATE_ATTENTION_MS = 15000;
+    const OWC_PENDING_UPDATE_KEY = "owc-update-pending";
+    const OWC_LAST_KNOWN_VERSION_KEY = "owc-last-known-version";
+    const OWC_SESSION_KEY = "owc-session";
+    const OWC_UPDATE_ATTEMPT_KEY = "owc-update-attempt";
+    const OWC_RELEASE_NOTES_MAX_CHARS = 4000;
+
+    const versionLabelEl = document.getElementById("versionLabel");
+    const versionOverlayEl = document.getElementById("versionOverlay");
+    const versionPanelTitleEl = document.getElementById("versionPanelTitle");
+    const versionPanelCurrentEl = document.getElementById("versionPanelCurrent");
+    const versionPanelStatusEl = document.getElementById("versionPanelStatus");
+    const versionPanelNotesEl = document.getElementById("versionPanelNotes");
+    const versionPanelCheckEl = document.getElementById("versionPanelCheck");
+    const versionPanelCloseEl = document.getElementById("versionPanelClose");
+    const updateToastEl = document.getElementById("updateToast");
+    const updateToastTitleEl = document.getElementById("updateToastTitle");
+    const updateToastDetailEl = document.getElementById("updateToastDetail");
+    const updateToastBarWrapEl = document.getElementById("updateToastBarWrap");
+    const updateToastSyncIconEl = document.getElementById("updateToastSyncIcon");
+    const updateToastTickIconEl = document.getElementById("updateToastTickIcon");
+    const updateToastAmberIconEl = document.getElementById("updateToastAmberIcon");
+    const updateToastActionsEl = document.getElementById("updateToastActions");
+    const updateToastNowEl = document.getElementById("updateToastNow");
+    const updateToastLaterEl = document.getElementById("updateToastLater");
+
+    let sessionHasProcessedArmy = false;
+    // V7.12.7 update-restore seed: applied by handleArmyListSubmit in
+    // place of its normal per-import clear (see there). Null in all
+    // normal flows.
+    let pendingKnownSeed = null;
+    let updateCheckInFlight = null;
+    let lastUpdateCheckAt = 0;
+    let knownAvailableVersion = null;
+    let updateToastTimer = null;
+    let updateReloadInFlight = false;
+    let versionPanelReturnFocus = null;
+
+    function storageGet(key) {
+      try {
+        const store = effectiveSessionStorage();
+        return store ? store.getItem(key) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function storageSet(key, value) {
+      try {
+        const store = effectiveSessionStorage();
+        if (store) store.setItem(key, value);
+      } catch {
+        // Storage unavailable (private mode etc.) — the feature degrades
+        // to no persistence rather than failing.
+      }
+    }
+
+    function storageRemove(key) {
+      try {
+        const store = effectiveSessionStorage();
+        if (store) store.removeItem(key);
+      } catch {
+        // Ignore: nothing to clean up.
+      }
+    }
+
+    // Test-only seam (V7.12.7): the vm harness provides a sessionStorage
+    // shim; production code never calls this. It lets focused tests
+    // simulate a second page load sharing storage without a browser.
+    function __setSessionStorageForTests(storage) {
+      __testSessionStorageOverride = storage || null;
+    }
+    let __testSessionStorageOverride = null;
+
+    function effectiveSessionStorage() {
+      if (__testSessionStorageOverride) return __testSessionStorageOverride;
+      try {
+        return typeof sessionStorage !== "undefined" ? sessionStorage : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function parseVersionParts(version) {
+      if (typeof version !== "string") return null;
+      const match = /^V?(\d+)\.(\d+)\.(\d+)$/.exec(version.trim());
+      if (!match) return null;
+      return [Number(match[1]), Number(match[2]), Number(match[3])];
+    }
+
+    function compareVersions(a, b) {
+      const pa = parseVersionParts(a);
+      const pb = parseVersionParts(b);
+      if (!pa || !pb) return null;
+      for (let i = 0; i < 3; i += 1) {
+        if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
+      }
+      return 0;
+    }
+
+    function isNewerVersion(candidate, current) {
+      const cmp = compareVersions(candidate, current);
+      return cmp !== null && cmp > 0;
+    }
+
+    function normalizeManifestVersion(value) {
+      if (typeof value !== "string") return null;
+      const trimmed = value.trim();
+      if (!parseVersionParts(trimmed)) return null;
+      return trimmed.startsWith("V") ? trimmed : `V${trimmed}`;
+    }
+
+    function versionLabelText() {
+      return `VERSION ${String(APP_VERSION).replace(/^V/, "")}`;
+    }
+
+    function sessionHasMeaningfulState() {
+      if (sessionHasProcessedArmy) return true;
+      if (currentExportState) return true;
+      const text = armyListInput && typeof armyListInput.value === "string" ? armyListInput.value : "";
+      if (text.trim().length === 0) return false;
+      // The untouched pre-populated example is not user work.
+      return text !== EXAMPLE_ARMY_LIST;
+    }
+
+    function captureSessionState() {
+      const knownSpells = {};
+      for (const [occurrenceKey, set] of knownSpellSelections.entries()) {
+        if (set && set.size > 0) knownSpells[occurrenceKey] = [...set];
+      }
+      const spellFilters = {};
+      for (const [listId, value] of knownSpellFilters.entries()) {
+        if (value === true) spellFilters[listId] = true;
+      }
+      if (!extractedEntries || typeof extractedEntries.children !== "object") return null;
+      // HTMLCollection-safe index lookup (real browsers: children is
+      // array-like WITHOUT indexOf — the codebase documents this trap;
+      // the mock's children is a true Array, which masked it).
+      let expandedIndex = -1;
+      if (expandedEntry && expandedEntry.row) {
+        const rows = extractedEntries.children;
+        for (let i = 0; i < rows.length; i += 1) {
+          if (rows[i] === expandedEntry.row) { expandedIndex = i; break; }
+        }
+      }
+      // Weapon checkboxes are panel-scoped state (weaponSelectionState
+      // lives inside buildEntryPanel), so capture from the DOM. Row
+      // keys restart per panel, so identity = (panel index, rowKey),
+      // with the visible weapon name as a cross-check. Restore targets
+      // the SAME panel's row and verifies the name before checking.
+      const weaponSelections = [];
+      const entryRows = extractedEntries.children;
+      for (let panelIndex = 0; panelIndex < entryRows.length; panelIndex += 1) {
+        const boxes = [];
+        collectByClass(entryRows[panelIndex], "weapon-select", boxes);
+        for (const box of boxes) {
+          if (!box.checked) continue;
+          const rowKey = box.getAttribute && typeof box.getAttribute === "function"
+            ? box.getAttribute("data-weapon-select") : null;
+          weaponSelections.push({ panelIndex, rowKey, itemText: weaponNameTextForBox(box) });
+        }
+      }
+      return {
+        armyText: armyListInput && typeof armyListInput.value === "string" ? armyListInput.value : "",
+        knownSpells,
+        spellFilters,
+        weaponSelections,
+        expandedIndex: expandedIndex >= 0 ? expandedIndex : null
+      };
+    }
+
+    function restoreSessionState(captured) {
+      if (!captured || typeof captured !== "object") return false;
+      const armyText = typeof captured.armyText === "string" ? captured.armyText : "";
+      if (!armyText.trim()) return false;
+      armyListInput.value = armyText;
+      // Seed known spells/filters via the submit handler's sanctioned
+      // restore slot so the RENDER itself reflects them (counters,
+      // toggles, filters) — seeding after render would leave stale UI.
+      const known = captured.knownSpells && typeof captured.knownSpells === "object" ? captured.knownSpells : {};
+      const seedKnown = new Map();
+      for (const [occurrenceKey, ids] of Object.entries(known)) {
+        if (Array.isArray(ids)) seedKnown.set(occurrenceKey, new Set(ids.filter((id) => typeof id === "string")));
+      }
+      const filters = captured.spellFilters && typeof captured.spellFilters === "object" ? captured.spellFilters : {};
+      const seedFilters = new Map();
+      for (const [listId, value] of Object.entries(filters)) {
+        if (value === true) seedFilters.set(listId, true);
+      }
+      pendingKnownSeed = { knownSpells: seedKnown, spellFilters: seedFilters };
+      // Real-DOM submission via the named handler (never mock-only
+      // listener maps). The handler is async (lookup); its promise
+      // resolves after showCompanionPage rebuilt the panels, so
+      // weapon/expanded restore waits for it.
+      let pending;
+      try {
+        pending = handleArmyListSubmit({ preventDefault() {} });
+      } catch {
+        pendingKnownSeed = null;
+        return false;
+      }
+      const finish = () => {
+        try { restoreWeaponSelections(captured.weaponSelections); } catch { /* best-effort */ }
+        try { restoreExpandedEntry(captured.expandedIndex); } catch { /* best-effort */ }
+      };
+      if (pending && typeof pending.then === "function") {
+        pending.then(finish, finish);
+      } else {
+        finish();
+      }
+      return true;
+    }
+
+    // HTMLCollection-safe class walk (children may be a real
+    // HTMLCollection: length + indexed access only, never Array APIs).
+    function collectByClass(node, className, out) {
+      if (!node || typeof node !== "object") return;
+      const classes = typeof node.className === "string" ? node.className.split(/\s+/) : [];
+      if (classes.includes(className)) out.push(node);
+      const kids = node.children;
+      if (kids) {
+        for (let i = 0; i < kids.length; i += 1) collectByClass(kids[i], className, out);
+      }
+    }
+
+    function weaponNameTextForBox(box) {
+      let rowNode = box ? box.parentNode : null;
+      while (rowNode && rowNode.tagName !== "TR") rowNode = rowNode.parentNode;
+      if (!rowNode) return "";
+      const found = [];
+      collectByClass(rowNode, "weapon-name", found);
+      return found.length > 0 ? (found[0].textContent || "").trim() : "";
+    }
+
+    function fireRealChange(el) {
+      // Real browsers: a genuine bubbling change Event recomputes
+      // characteristics via the checkbox's own listener. The vm mock
+      // has no Event constructor; its _listenerMap is the equivalent
+      // dispatch surface there (production never sees it).
+      try {
+        if (typeof Event === "function") {
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+          return;
+        }
+      } catch { /* fall through to the mock surface */ }
+      if (el._listenerMap && Array.isArray(el._listenerMap.change)) {
+        for (const handler of el._listenerMap.change) {
+          try { handler({ target: el }); } catch { /* ignore */ }
+        }
+      }
+    }
+
+    function restoreWeaponSelections(selections) {
+      if (!Array.isArray(selections) || !extractedEntries) return;
+      const entryRows = extractedEntries.children;
+      for (const saved of selections) {
+        if (!saved || typeof saved !== "object") continue;
+        const panelIndex = typeof saved.panelIndex === "number" ? saved.panelIndex : -1;
+        if (panelIndex < 0 || panelIndex >= entryRows.length) continue;
+        const boxes = [];
+        collectByClass(entryRows[panelIndex], "weapon-select", boxes);
+        let target = null;
+        if (saved.rowKey) {
+          target = boxes.find((box) => box.getAttribute && box.getAttribute("data-weapon-select") === saved.rowKey) || null;
+          // Cross-check: a rowKey hit whose visible name disagrees is
+          // not the same row (render order changed) — never check blind.
+          if (target && saved.itemText && weaponNameTextForBox(target) !== saved.itemText) {
+            target = null;
+          }
+        }
+        if (!target && saved.itemText) {
+          target = boxes.find((box) => weaponNameTextForBox(box) === saved.itemText) || null;
+        }
+        if (target && !target.checked) {
+          target.checked = true;
+          fireRealChange(target);
+        } else if (target && target.checked) {
+          // Already checked by default derivation: still fire so the
+          // active-weapon radio state is recomputed for this owner.
+          fireRealChange(target);
+        }
+      }
+    }
+
+    function restoreExpandedEntry(index) {
+      if (typeof index !== "number" || index < 0 || !extractedEntries) return;
+      const rows = extractedEntries.children;
+      if (index >= rows.length) return;
+      const toggles = [];
+      collectByClass(rows[index], "entry-toggle", toggles);
+      const toggle = toggles[0];
+      if (!toggle) return;
+      if (typeof toggle.click === "function") {
+        toggle.click();
+      } else if (toggle._listenerMap && Array.isArray(toggle._listenerMap.click)) {
+        for (const handler of toggle._listenerMap.click) {
+          try { handler({ target: toggle }); } catch { /* ignore */ }
+        }
+      }
+    }
+
+    function hideUpdateToast() {
+      if (updateToastTimer !== null) {
+        clearTimeout(updateToastTimer);
+        updateToastTimer = null;
+      }
+      if (updateToastEl) updateToastEl.hidden = true;
+    }
+
+    function showUpdateToast(mode, title, detail, options = {}) {
+      if (!updateToastEl) return;
+      if (updateToastTimer !== null) {
+        clearTimeout(updateToastTimer);
+        updateToastTimer = null;
+      }
+      updateToastEl.className = `update-toast ${mode === "success" ? "is-success" : mode === "attention" ? "is-attention" : "is-syncing"}`;
+      updateToastSyncIconEl.hidden = mode !== "syncing";
+      updateToastTickIconEl.hidden = mode !== "success";
+      updateToastAmberIconEl.hidden = mode !== "attention";
+      updateToastTitleEl.textContent = title || "";
+      updateToastDetailEl.textContent = detail || "";
+      updateToastDetailEl.hidden = !detail;
+      updateToastBarWrapEl.hidden = mode === "attention";
+      updateToastActionsEl.hidden = !(options && options.actions);
+      updateToastEl.hidden = false;
+      if (options && options.autoDismissMs) {
+        updateToastTimer = setTimeout(hideUpdateToast, options.autoDismissMs);
+      }
+    }
+
+    function readUpdateAttempt() {
+      try {
+        const raw = storageGet(OWC_UPDATE_ATTEMPT_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return null;
+        if (typeof parsed.targetVersion !== "string" || typeof parsed.attemptedAt !== "number") return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function recordUpdateAttempt(targetVersion) {
+      storageSet(OWC_UPDATE_ATTEMPT_KEY, JSON.stringify({ targetVersion, attemptedAt: Date.now() }));
+    }
+
+    function readPendingUpdate() {
+      try {
+        const raw = storageGet(OWC_PENDING_UPDATE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return null;
+        if (typeof parsed.targetVersion !== "string") return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function writePendingUpdate(pending) {
+      storageSet(OWC_PENDING_UPDATE_KEY, JSON.stringify(pending));
+    }
+
+    function clearPendingUpdate() {
+      storageRemove(OWC_PENDING_UPDATE_KEY);
+    }
+
+    function cacheBustedManifestUrl() {
+      if (typeof window !== "undefined" && typeof window.__owcStampReleaseManifestUrl === "function") {
+        return window.__owcStampReleaseManifestUrl(OWC_RELEASE_MANIFEST_URL);
+      }
+      const separator = OWC_RELEASE_MANIFEST_URL.indexOf("?") === -1 ? "?" : "&";
+      return `${OWC_RELEASE_MANIFEST_URL}${separator}v=${Date.now()}`;
+    }
+
+    async function fetchReleaseManifest() {
+      const response = await fetch(cacheBustedManifestUrl(), { cache: "no-store" });
+      if (!response || response.ok !== true) {
+        throw new Error("Release manifest request failed");
+      }
+      const data = await response.json();
+      if (!data || typeof data !== "object") {
+        throw new Error("Release manifest is not an object");
+      }
+      const version = normalizeManifestVersion(data.version);
+      if (!version) {
+        throw new Error("Release manifest has no valid version");
+      }
+      let releaseNotes = null;
+      if (typeof data.releaseNotes === "string" && data.releaseNotes.trim().length > 0) {
+        releaseNotes = data.releaseNotes.trim().slice(0, OWC_RELEASE_NOTES_MAX_CHARS);
+      }
+      return { version, releaseNotes };
+    }
+
+    function setVersionPanelStatus(text) {
+      if (versionPanelStatusEl) versionPanelStatusEl.textContent = text || "";
+    }
+
+    function setVersionPanelNotes(notes) {
+      if (!versionPanelNotesEl) return;
+      if (notes) {
+        versionPanelNotesEl.textContent = notes;
+        versionPanelNotesEl.hidden = false;
+      } else {
+        versionPanelNotesEl.textContent = "";
+        versionPanelNotesEl.hidden = true;
+      }
+    }
+
+    function refreshVersionPanel(availableVersion, releaseNotes) {
+      if (versionPanelTitleEl) versionPanelTitleEl.textContent = `Version ${String(APP_VERSION).replace(/^V/, "")}`;
+      if (versionPanelCurrentEl) versionPanelCurrentEl.textContent = `Current version: ${APP_VERSION}`;
+      if (availableVersion && isNewerVersion(availableVersion, APP_VERSION)) {
+        setVersionPanelStatus(`Version ${availableVersion} is available.`);
+        setVersionPanelNotes(releaseNotes);
+      } else if (availableVersion) {
+        setVersionPanelStatus("You're up to date.");
+        setVersionPanelNotes(releaseNotes);
+      }
+    }
+
+    function openVersionPanel() {
+      if (!versionOverlayEl) return;
+      versionPanelReturnFocus = typeof document !== "undefined" ? document.activeElement : null;
+      versionOverlayEl.hidden = false;
+      if (versionLabelEl) versionLabelEl.setAttribute("aria-expanded", "true");
+      refreshVersionPanel(knownAvailableVersion, null);
+      if (versionPanelCheckEl && typeof versionPanelCheckEl.focus === "function") {
+        versionPanelCheckEl.focus();
+      }
+    }
+
+    function closeVersionPanel() {
+      if (!versionOverlayEl) return;
+      versionOverlayEl.hidden = true;
+      if (versionLabelEl) versionLabelEl.setAttribute("aria-expanded", "false");
+      if (versionPanelReturnFocus && typeof versionPanelReturnFocus.focus === "function") {
+        versionPanelReturnFocus.focus();
+      }
+      versionPanelReturnFocus = null;
+    }
+
+    function performReloadToVersion(targetVersion, options = {}) {
+      if (updateReloadInFlight) return false;
+      if (typeof location === "undefined" || !location || typeof location.reload !== "function") return false;
+      const attempt = readUpdateAttempt();
+      if (attempt && attempt.targetVersion === targetVersion &&
+          Date.now() - attempt.attemptedAt < OWC_VERSION_CHECK_MIN_INTERVAL_MS) {
+        return false;
+      }
+      updateReloadInFlight = true;
+      recordUpdateAttempt(targetVersion);
+      const session = options && options.session ? options.session : null;
+      if (session) {
+        storageSet(OWC_SESSION_KEY, JSON.stringify(session));
+      } else {
+        storageRemove(OWC_SESSION_KEY);
+      }
+      writePendingUpdate({
+        fromVersion: APP_VERSION,
+        targetVersion,
+        at: Date.now(),
+        sessionPreserved: Boolean(session)
+      });
+      showUpdateToast("syncing", "Syncing update…", `${APP_VERSION} → ${targetVersion}`);
+      location.reload();
+      return true;
+    }
+
+    function handleUpdateAvailable(availableVersion, releaseNotes) {
+      knownAvailableVersion = availableVersion;
+      if (versionOverlayEl && !versionOverlayEl.hidden) {
+        refreshVersionPanel(availableVersion, releaseNotes);
+      }
+      if (sessionHasMeaningfulState()) {
+        showUpdateToast(
+          "attention",
+          "An update is available",
+          `${APP_VERSION} → ${availableVersion}. Your current army and selections stay untouched until you choose.`,
+          { actions: true, autoDismissMs: OWC_UPDATE_ATTENTION_MS }
+        );
+        return;
+      }
+      // Nothing worth losing: reload promptly so the update applies.
+      let session = null;
+      try { session = captureSessionState(); } catch { session = null; }
+      performReloadToVersion(availableVersion, { session });
+    }
+
+    async function checkForUpdates(options = {}) {
+      const manual = Boolean(options && options.manual);
+      if (updateCheckInFlight) return updateCheckInFlight;
+      const now = Date.now();
+      if (!manual && lastUpdateCheckAt > 0 && now - lastUpdateCheckAt < OWC_VERSION_CHECK_MIN_INTERVAL_MS) {
+        return null;
+      }
+      lastUpdateCheckAt = now;
+      updateCheckInFlight = (async () => {
+        try {
+          const manifest = await fetchReleaseManifest();
+          const availableVersion = manifest.version;
+          storageSet(OWC_LAST_KNOWN_VERSION_KEY, APP_VERSION);
+          if (isNewerVersion(availableVersion, APP_VERSION)) {
+            // Update HANDLING must never throw into the check-failed
+            // path: a detected update is reported as detected even if
+            // session capture/toast rendering fails (honest degradation
+            // to "available, but could not act" rather than a false
+            // network failure).
+            try {
+              handleUpdateAvailable(availableVersion, manifest.releaseNotes);
+            } catch (handleError) {
+              if (manual) {
+                setVersionPanelStatus(`Version ${availableVersion} is available.`);
+                setVersionPanelNotes(manifest.releaseNotes);
+              }
+            }
+            return { status: "update-available", currentVersion: APP_VERSION, availableVersion, releaseNotes: manifest.releaseNotes };
+          }
+          storageRemove(OWC_UPDATE_ATTEMPT_KEY);
+          knownAvailableVersion = availableVersion;
+          if (versionOverlayEl && !versionOverlayEl.hidden) {
+            refreshVersionPanel(availableVersion, manifest.releaseNotes);
+          }
+          if (manual) {
+            setVersionPanelStatus("You're up to date.");
+            setVersionPanelNotes(manifest.releaseNotes);
+          }
+          return { status: "up-to-date", currentVersion: APP_VERSION, availableVersion, releaseNotes: manifest.releaseNotes };
+        } catch (error) {
+          if (manual) {
+            setVersionPanelStatus("Could not check for updates. Check your connection and try again.");
+          } else if (versionOverlayEl && !versionOverlayEl.hidden) {
+            setVersionPanelStatus("Could not check for updates. Check your connection and try again.");
+          }
+          return { status: "check-failed", currentVersion: APP_VERSION, availableVersion: null, releaseNotes: null };
+        } finally {
+          updateCheckInFlight = null;
+        }
+      })();
+      return updateCheckInFlight;
+    }
+
+    function initUpdateNotification() {
+      if (versionLabelEl) {
+        versionLabelEl.textContent = versionLabelText();
+        versionLabelEl.setAttribute("aria-label", `Version ${APP_VERSION}. Check for updates`);
+        versionLabelEl.addEventListener("click", () => {
+          if (versionOverlayEl && !versionOverlayEl.hidden) {
+            closeVersionPanel();
+          } else {
+            openVersionPanel();
+          }
+        });
+      }
+      if (versionOverlayEl) {
+        versionOverlayEl.addEventListener("click", (event) => {
+          if (event && event.target === versionOverlayEl) closeVersionPanel();
+        });
+      }
+      if (versionPanelCloseEl) {
+        versionPanelCloseEl.addEventListener("click", closeVersionPanel);
+      }
+      if (versionPanelCheckEl) {
+        versionPanelCheckEl.addEventListener("click", async () => {
+          setVersionPanelStatus("Checking for updates…");
+          await checkForUpdates({ manual: true });
+        });
+      }
+      if (updateToastNowEl) {
+        updateToastNowEl.addEventListener("click", () => {
+          if (!knownAvailableVersion) return;
+          const session = captureSessionState();
+          performReloadToVersion(knownAvailableVersion, { session });
+        });
+      }
+      if (updateToastLaterEl) {
+        updateToastLaterEl.addEventListener("click", hideUpdateToast);
+      }
+      if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+        document.addEventListener("keydown", (event) => {
+          if (event && event.key === "Escape" && versionOverlayEl && !versionOverlayEl.hidden) {
+            closeVersionPanel();
+          }
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            checkForUpdates({ manual: false });
+          }
+        });
+      }
+
+      // Pending-update confirmation: the reload already happened; only
+      // now (running the target version) may success be claimed.
+      const pending = readPendingUpdate();
+      const restoredSessionRaw = storageGet(OWC_SESSION_KEY);
+      let restored = false;
+      if (pending && pending.targetVersion === APP_VERSION) {
+        clearPendingUpdate();
+        storageRemove(OWC_UPDATE_ATTEMPT_KEY);
+        storageRemove(OWC_SESSION_KEY);
+        showUpdateToast(
+          "success",
+          "Successfully updated",
+          `${pending.targetVersion} is now loaded.`,
+          { autoDismissMs: OWC_UPDATE_TOAST_SUCCESS_MS }
+        );
+        if (restoredSessionRaw && pending.sessionPreserved) {
+          try {
+            restored = restoreSessionState(JSON.parse(restoredSessionRaw));
+          } catch {
+            restored = false;
+          }
+        }
+      } else if (pending) {
+        // Still not on the target build (propagation lag or a different
+        // pending target): leave the marker alone and do not claim,
+        // loop, or restore into the wrong version.
+      }
+
+      const lastKnown = storageGet(OWC_LAST_KNOWN_VERSION_KEY);
+      if (typeof lastKnown === "string" && parseVersionParts(lastKnown)) {
+        storageSet(OWC_LAST_KNOWN_VERSION_KEY, APP_VERSION);
+      }
+
+      // Startup check (rate limiter arms from first check).
+      checkForUpdates({ manual: false });
+    }
+
+    // Exposed for the focused regression tests (same pattern as the
+    // diagnostics helpers): pure logic stays testable in the vm harness.
+    // `var` + explicit global assignment: `const` at top level does not
+    // attach to the window/sandbox global in the harness.
+    var __updateNotificationTestApi = {
+      APP_VERSION,
+      parseVersionParts,
+      compareVersions,
+      isNewerVersion,
+      normalizeManifestVersion,
+      sessionHasMeaningfulState,
+      captureSessionState: () => captureSessionState(),
+      checkForUpdates: (opts) => checkForUpdates(opts),
+      performReloadToVersion: (target, opts) => performReloadToVersion(target, opts),
+      handleUpdateAvailable: (version, notes) => handleUpdateAvailable(version, notes),
+      showUpdateToast: (mode, title, detail, opts) => showUpdateToast(mode, title, detail, opts),
+      hideUpdateToast: () => hideUpdateToast(),
+      readPendingUpdate: () => readPendingUpdate(),
+      readUpdateAttempt: () => readUpdateAttempt(),
+      restoreSessionState: (state) => restoreSessionState(state),
+      setSessionHasProcessedArmy: (value) => { sessionHasProcessedArmy = Boolean(value); },
+      getKnownAvailableVersion: () => knownAvailableVersion,
+      __setSessionStorageForTests: (storage) => __setSessionStorageForTests(storage)
+    };
+    if (typeof window !== "undefined") {
+      window.__updateNotificationTestApi = __updateNotificationTestApi;
+    } else if (typeof globalThis !== "undefined") {
+      globalThis.__updateNotificationTestApi = __updateNotificationTestApi;
+    }
+
+    initUpdateNotification();
   </script>
 </body>
 </html>

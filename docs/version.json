@@ -1,0 +1,4 @@
+{
+  "version": "V7.12.7",
+  "releaseNotes": "V7.12.7 adds an application update check. The app now looks for newer published builds when it starts and when you return to it, and lets you know with a small notification at the top of the screen. With an army open, nothing reloads until you choose Update Now or Later; your army list, weapon selections and known spells are carried across the update where possible. Tap the version label in the header any time to check manually and see what's new. Catalogue (source data) updates are unchanged and separate from app updates."
+}
