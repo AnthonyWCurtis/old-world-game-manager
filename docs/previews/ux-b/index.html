@@ -2,541 +2,1653 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>UX Proposal B — Battlefield Companion</title>
   <style>
     :root {
       --gold: #d8b873;
+      --gold-bright: #efd39a;
       --gold-dark: #a68c4f;
-      --bg-dark: #0f0d0a;
-      --bg-panel: #1a1612;
+      --bg-deep: #0f0d0a;
+      --bg-surface: #1a1612;
       --bg-card: #24201c;
       --bg-elevated: #2e2824;
+      --bg-panel: #1e1a16;
       --text-primary: #f0ece4;
       --text-secondary: #c8c0b4;
       --text-muted: #908880;
+      --text-dim: #6a645c;
       --green-adjusted: #8bc34a;
+      --green-bright: #a5d6a7;
       --red-expended: #e53935;
+      --red-bright: #ef5350;
+      --blue-magic: #4a90e2;
+      --blue-bright: #6ec6ff;
+      --purple-magic-item: #c4b5fd;
+      --orange-mount: #fdba74;
       --border-subtle: rgba(216, 184, 115, 0.15);
-      --accent-blue: #4a90e2;
+      --border-medium: rgba(216, 184, 115, 0.3);
+      --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.5);
+      --shadow-popover: 0 24px 64px rgba(0, 0, 0, 0.65);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 20px;
+      --space-2xl: 28px;
+      --font-mono: "Cascadia Code", "SF Mono", Consolas, monospace;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --touch-target: 48px;
+      --touch-target-sm: 40px;
     }
-    
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg-dark);
+      font-family: var(--font-sans);
+      background: var(--bg-deep);
       color: var(--text-primary);
-      line-height: 1.4;
+      line-height: 1.5;
+      min-height: 100vh;
       overflow-x: hidden;
     }
-    
+
+    /* Experimental banner */
+    .experimental-banner {
+      background: rgba(216, 184, 115, 0.12);
+      border: 1px solid var(--gold-dark);
+      border-radius: var(--radius-md);
+      padding: var(--space-sm) var(--space-md);
+      margin: var(--space-md);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold);
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+
+    /* App container - full height layout */
     .app-container {
       display: flex;
       flex-direction: column;
+      min-height: 100vh;
       height: 100vh;
       max-height: 100vh;
     }
-    
+
+    /* Battle Header - sticky */
     .battle-header {
-      background: var(--bg-panel);
-      padding: 12px 16px;
-      border-bottom: 2px solid var(--gold-dark);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
       position: sticky;
       top: 0;
       z-index: 100;
+      background: var(--bg-surface);
+      border-bottom: 2px solid var(--gold-dark);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-shrink: 0;
     }
-    
-    .battle-title {
-      color: var(--gold);
-      font-size: 16px;
-      font-weight: 700;
+
+    .battle-title-group { flex: 1; min-width: 0; }
+
+    .battle-name {
+      font-family: var(--font-serif);
+      color: var(--gold-bright);
+      font-size: clamp(16px, 3.5vw, 20px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    
+
     .battle-points {
       color: var(--text-secondary);
-      font-size: 13px;
+      font-size: 12.5px;
+      font-weight: 500;
+      margin-top: 2px;
     }
-    
+
+    .battle-icon {
+      flex: 0 0 auto;
+      color: var(--gold);
+      font-size: 24px;
+      opacity: 0.8;
+    }
+
+    /* Unit Selector - horizontal scrolling chips */
     .unit-selector {
-      background: var(--bg-card);
-      padding: 8px 12px;
-      overflow-x: auto;
-      white-space: nowrap;
+      position: sticky;
+      top: 58px;
+      z-index: 90;
+      background: var(--bg-panel);
       border-bottom: 1px solid var(--border-subtle);
+      padding: var(--space-sm) var(--space-lg);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
-    
+
+    .unit-selector::-webkit-scrollbar { display: none; }
+
     .unit-chip {
-      display: inline-block;
-      padding: 8px 14px;
-      margin-right: 8px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-sm) var(--space-md);
+      margin-right: var(--space-sm);
+      background: var(--bg-card);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
       color: var(--text-secondary);
       font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
       cursor: pointer;
-      transition: all 0.2s;
+      scroll-snap-align: start;
+      transition: all 0.15s ease;
+      min-height: var(--touch-target-sm);
     }
-    
+
+    .unit-chip:active { transform: scale(0.96); }
+
     .unit-chip.active {
-      background: var(--gold-dark);
-      color: var(--bg-dark);
+      background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+      color: var(--bg-deep);
       border-color: var(--gold);
+      box-shadow: 0 4px 16px rgba(216, 184, 115, 0.3);
     }
-    
+
+    .unit-chip .qty {
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--gold-bright);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .unit-chip.active .qty { background: rgba(0, 0, 0, 0.3); color: var(--bg-deep); }
+
+    /* Battle View - scrollable content */
     .battle-view {
       flex: 1;
       overflow-y: auto;
-      padding: 16px;
+      padding: var(--space-lg) var(--space-lg) calc(var(--space-xl) + 88px);
+      -webkit-overflow-scrolling: touch;
     }
-    
+
+    /* Focused Profile Card */
     .focused-profile {
       background: var(--bg-card);
       border: 2px solid var(--gold-dark);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 16px;
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl);
+      margin-bottom: var(--space-lg);
+      box-shadow: var(--shadow-card);
     }
-    
+
     .focused-unit-name {
-      color: var(--gold);
-      font-size: 20px;
-      font-weight: 700;
-      margin-bottom: 16px;
+      font-family: var(--font-serif);
+      color: var(--gold-bright);
+      font-size: clamp(20px, 5vw, 26px);
+      font-weight: 600;
       text-align: center;
+      margin-bottom: var(--space-xl);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
     }
-    
+
+    /* Core Stats - 3 large blocks */
     .core-stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 20px;
+      gap: var(--space-md);
+      margin-bottom: var(--space-xl);
     }
-    
+
     .stat-block {
-      background: rgba(0, 0, 0, 0.3);
-      padding: 12px;
-      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg) var(--space-md);
       text-align: center;
+      min-height: 96px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
-    
+
     .stat-label {
+      color: var(--text-dim);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: var(--space-xs);
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: clamp(28px, 7vw, 36px);
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .stat-value.enhanced { color: var(--green-adjusted); }
+
+    .stat-sublabel {
       color: var(--text-muted);
       font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      margin-bottom: 6px;
+      margin-top: 2px;
     }
-    
-    .stat-value {
-      color: var(--text-primary);
-      font-size: 24px;
-      font-weight: 700;
-    }
-    
-    .stat-value.enhanced {
-      color: var(--green-adjusted);
-    }
-    
+
+    /* Action Sections */
     .action-section {
-      margin-bottom: 20px;
+      margin-bottom: var(--space-xl);
     }
-    
+
     .action-heading {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
       color: var(--gold);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
-      text-transform: uppercase;
       letter-spacing: 0.08em;
-      margin-bottom: 10px;
-      padding-bottom: 6px;
+      text-transform: uppercase;
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
       border-bottom: 1px solid var(--border-subtle);
     }
-    
+
+    .action-heading .icon { font-size: 14px; }
+
+    /* Weapon Selector - large touch buttons */
     .weapon-selector {
       display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-      overflow-x: auto;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
     }
-    
+
     .weapon-btn {
-      padding: 10px 16px;
+      flex: 1 1 calc(50% - 6px);
+      min-width: 140px;
+      padding: var(--space-md) var(--space-lg);
       background: var(--bg-elevated);
       border: 2px solid var(--border-subtle);
-      border-radius: 8px;
+      border-radius: var(--radius-md);
       color: var(--text-secondary);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.2s;
-    }
-    
-    .weapon-btn.selected {
-      background: var(--accent-blue);
-      color: white;
-      border-color: var(--accent-blue);
-    }
-    
-    .weapon-details {
-      background: rgba(0, 0, 0, 0.2);
-      padding: 12px;
-      border-radius: 6px;
       font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-height: var(--touch-target);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
     }
-    
+
+    .weapon-btn:active { transform: scale(0.98); }
+
+    .weapon-btn.selected {
+      background: linear-gradient(135deg, var(--blue-magic), #357abd);
+      color: white;
+      border-color: var(--blue-magic);
+      box-shadow: 0 4px 16px rgba(74, 144, 226, 0.35);
+    }
+
+    .weapon-btn .weapon-name { font-weight: 700; }
+    .weapon-btn .weapon-owner { font-size: 10.5px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .weapon-details {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-md);
+      font-size: 13.5px;
+    }
+
     .weapon-stat-row {
       display: flex;
       justify-content: space-between;
-      padding: 6px 0;
+      align-items: baseline;
+      padding: var(--space-xs) 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     }
-    
-    .weapon-stat-row:last-child {
-      border-bottom: none;
-    }
-    
-    .weapon-stat-label {
-      color: var(--text-muted);
-    }
-    
-    .weapon-stat-value {
-      color: var(--text-primary);
-      font-weight: 600;
-      font-family: monospace;
-    }
-    
+
+    .weapon-stat-row:last-child { border-bottom: none; }
+
+    .weapon-stat-label { color: var(--text-muted); font-size: 12.5px; }
+    .weapon-stat-value { color: var(--text-primary); font-weight: 600; font-family: var(--font-mono); font-size: 14px; }
+    .weapon-stat-value.adjusted { color: var(--green-adjusted); }
+
+    /* Defence Grid - 2 column */
     .defence-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
     }
-    
+
     .defence-item {
-      background: rgba(0, 0, 0, 0.2);
-      padding: 10px;
-      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-md);
       display: flex;
-      justify-content: space-between;
+      flex-direction: column;
       align-items: center;
+      text-align: center;
+      min-height: 72px;
+      justify-content: center;
     }
-    
+
+    .defence-item.mount {
+      background: rgba(253, 186, 116, 0.08);
+      border-color: rgba(253, 186, 116, 0.25);
+    }
+
     .defence-label {
       color: var(--text-secondary);
-      font-size: 13px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: var(--space-xs);
     }
-    
+
+    .defence-item.mount .defence-label { color: var(--orange-mount); }
+
     .defence-value {
-      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: clamp(22px, 5vw, 28px);
       font-weight: 700;
-      font-size: 16px;
+      color: var(--text-primary);
+      line-height: 1.1;
     }
-    
-    .single-use-tracker {
-      margin-top: 12px;
-    }
-    
+
+    /* Single Use Tracker */
+    .single-use-tracker { margin-top: var(--space-md); }
+
     .single-use-item {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px;
+      gap: var(--space-md);
+      padding: var(--space-md);
       background: rgba(0, 0, 0, 0.2);
-      border-radius: 6px;
-      margin-bottom: 8px;
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--space-sm);
+      min-height: var(--touch-target);
+      transition: all 0.15s;
     }
-    
+
     .single-use-item.spent {
       opacity: 0.5;
+      border-color: var(--red-expended);
+      background: rgba(229, 57, 53, 0.08);
     }
-    
-    .single-use-item.spent .item-label {
-      text-decoration: line-through;
-      color: var(--red-expended);
-    }
-    
+
+    .single-use-item:active { background: rgba(255, 255, 255, 0.05); }
+
     .item-checkbox {
-      width: 20px;
-      height: 20px;
+      flex: 0 0 auto;
+      width: 26px; height: 26px;
+      accent-color: var(--red-expended);
       cursor: pointer;
+      -webkit-appearance: checkbox;
     }
-    
-    .item-label {
-      flex: 1;
-      color: var(--text-primary);
-      font-size: 13px;
-    }
-    
-    .rule-accordion {
-      margin-top: 12px;
-    }
-    
+
+    .item-info { flex: 1; min-width: 0; }
+    .item-name { color: var(--text-primary); font-size: 13.5px; font-weight: 500; line-height: 1.3; }
+    .single-use-item.spent .item-name { color: var(--red-expended); text-decoration: line-through; }
+    .item-desc { color: var(--text-muted); font-size: 11.5px; margin-top: 2px; line-height: 1.4; }
+
+    /* Rules Accordion */
+    .rule-accordion { display: flex; flex-direction: column; gap: var(--space-xs); }
+
     .rule-toggle {
       width: 100%;
-      padding: 12px;
+      padding: var(--space-md) var(--space-lg);
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
-      border-radius: 6px;
+      border-radius: var(--radius-md);
       color: var(--text-primary);
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
       text-align: left;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: var(--space-md);
+      min-height: var(--touch-target);
+      transition: all 0.15s;
     }
-    
+
+    .rule-toggle:active { background: var(--bg-panel); }
+
     .rule-toggle::after {
-      content: "▼";
-      color: var(--gold);
-      font-size: 10px;
+      content: "";
+      flex: 0 0 auto;
+      width: 18px; height: 18px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d8b873' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") center/contain no-repeat;
+      transition: transform 0.2s;
     }
-    
+
+    .rule-toggle.expanded::after { transform: rotate(180deg); }
+
     .rule-content {
       display: none;
-      padding: 12px;
+      padding: var(--space-md) var(--space-lg);
       background: rgba(0, 0, 0, 0.2);
-      border-radius: 0 0 6px 6px;
-      margin-top: -6px;
-      font-size: 12px;
+      border: 1px solid var(--border-subtle);
+      border-top: none;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
       color: var(--text-secondary);
-      line-height: 1.5;
+      font-size: 13px;
+      line-height: 1.6;
     }
-    
-    .rule-toggle.expanded + .rule-content {
-      display: block;
+
+    .rule-toggle.expanded + .rule-content { display: block; animation: slideDown 200ms ease; }
+
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Spells Section */
+    .spells-section { margin-top: var(--space-md); }
+
+    .spells-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
     }
-    
-    .rule-toggle.expanded::after {
-      content: "▲";
+
+    .spells-title { color: var(--gold); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .spells-counter { color: var(--text-dim); font-size: 12px; font-weight: 600; }
+
+    .spell-controls {
+      display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-md);
     }
-    
+
+    .spell-filter-btn, .spell-reset-btn {
+      min-height: var(--touch-target-sm);
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid rgba(74, 144, 226, 0.4);
+      border-radius: var(--radius-xl);
+      background: transparent;
+      color: var(--blue-bright);
+      font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+
+    .spell-filter-btn:active, .spell-reset-btn:active { transform: scale(0.96); }
+    .spell-filter-btn.active { background: rgba(74, 144, 226, 0.15); }
+
+    .spell-list { display: flex; flex-direction: column; gap: var(--space-xs); }
+
+    .spell-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: rgba(74, 144, 226, 0.06);
+      border: 1px solid rgba(74, 144, 226, 0.15);
+      border-radius: var(--radius-sm);
+      min-height: var(--touch-target-sm);
+    }
+
+    .spell-checkbox {
+      flex: 0 0 auto;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 2px solid var(--blue-bright);
+      background: transparent;
+      color: var(--blue-bright);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .spell-checkbox:active { transform: scale(0.9); }
+    .spell-checkbox.known { background: var(--blue-bright); color: var(--bg-deep); border-color: var(--blue-bright); }
+
+    .spell-info { flex: 1; min-width: 0; }
+    .spell-name { color: var(--blue-bright); font-size: 13.5px; font-weight: 500; }
+    .spell-meta { color: var(--text-dim); font-size: 11.5px; font-family: var(--font-mono); white-space: nowrap; }
+
+    /* Bottom Navigation */
     .bottom-nav {
-      background: var(--bg-panel);
-      padding: 12px 16px;
-      border-top: 1px solid var(--border-subtle);
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 200;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-medium);
+      padding: var(--space-sm) env(safe-area-inset-right) calc(var(--space-sm) + env(safe-area-inset-bottom)) env(safe-area-inset-left);
       display: flex;
       justify-content: space-around;
-      position: sticky;
-      bottom: 0;
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.4);
     }
-    
+
     .nav-btn {
       background: none;
       border: none;
       color: var(--text-muted);
-      font-size: 11px;
+      font-size: 10.5px;
+      font-weight: 600;
       cursor: pointer;
-      padding: 8px 12px;
+      padding: var(--space-xs) var(--space-sm);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
+      min-width: 64px;
+      min-height: var(--touch-target);
+      transition: color 0.15s;
     }
-    
-    .nav-btn.active {
+
+    .nav-btn:active { color: var(--gold); }
+    .nav-btn.active { color: var(--gold); }
+
+    .nav-icon { font-size: 20px; line-height: 1; }
+
+    .nav-btn.active .nav-icon { transform: scale(1.1); }
+
+    /* Popover */
+    .popover-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(3px);
+      display: flex; align-items: center; justify-content: center;
+      padding: var(--space-md);
+      opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s;
+    }
+
+    .popover-overlay.open { opacity: 1; visibility: visible; }
+
+    .popover-panel {
+      width: min(94vw, 580px);
+      max-height: 85vh;
+      overflow: auto;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-popover);
+      transform: scale(0.95) translateY(10px);
+      transition: transform 0.2s ease;
+    }
+
+    .popover-overlay.open .popover-panel { transform: scale(1) translateY(0); }
+
+    .popover-header {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md);
+      padding: var(--space-md) var(--space-xl);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .popover-title {
+      font-family: var(--font-serif);
+      color: var(--gold-bright);
+      font-size: 18px; font-weight: 600; line-height: 1.3;
+    }
+
+    .popover-close {
+      flex: 0 0 auto;
+      min-height: 44px; min-width: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 12.5px; font-weight: 600;
+      cursor: pointer;
+    }
+
+    .popover-close:active { background: var(--bg-card); color: var(--gold-bright); }
+
+    .popover-body { padding: var(--space-xl); }
+
+    .popover-text { color: var(--text-primary); font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+
+    .popover-meta { margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--border-subtle); color: var(--text-dim); font-size: 12px; line-height: 1.5; }
+
+    /* Navigation links at bottom */
+    .preview-nav {
+      display: flex; flex-wrap: wrap; gap: var(--space-sm);
+      justify-content: center;
+      padding: var(--space-lg) var(--space-md) calc(var(--space-xl) + 88px);
+      border-top: 1px solid var(--border-subtle);
+      margin-top: var(--space-xl);
+    }
+
+    .preview-nav a {
+      display: inline-flex; align-items: center; gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid var(--gold-dark);
+      border-radius: var(--radius-sm);
+      background: transparent;
       color: var(--gold);
+      font-size: 13px; font-weight: 600;
+      text-decoration: none;
+      min-height: var(--touch-target-sm);
     }
-    
-    .nav-icon {
-      font-size: 18px;
-    }
-    
+
+    .preview-nav a:active { background: rgba(216, 184, 115, 0.12); }
+
+    /* Desktop adjustments */
     @media (min-width: 768px) {
       .app-container {
-        max-width: 500px;
+        max-width: 520px;
         margin: 0 auto;
         border-left: 1px solid var(--border-subtle);
         border-right: 1px solid var(--border-subtle);
+        border-radius: 0;
       }
+
+      .battle-header { padding: var(--space-lg) var(--space-xl); }
+      .unit-selector { padding: var(--space-md) var(--space-xl); top: 68px; }
+      .battle-view { padding: var(--space-xl) var(--space-xl) calc(var(--space-2xl) + 88px); }
+      .focused-profile { padding: var(--space-2xl); border-radius: var(--radius-xl); }
+      .core-stats { gap: var(--space-lg); }
+      .stat-block { padding: var(--space-xl) var(--space-lg); min-height: 112px; border-radius: var(--radius-lg); }
+      .stat-label { font-size: 11px; }
+      .stat-value { font-size: 40px; }
+      .weapon-btn { padding: var(--space-lg) var(--space-xl); font-size: 15px; min-height: 56px; }
+      .defence-item { padding: var(--space-lg); min-height: 88px; border-radius: var(--radius-lg); }
+      .defence-label { font-size: 12.5px; }
+      .defence-value { font-size: 32px; }
+      .single-use-item { padding: var(--space-lg); min-height: 56px; }
+      .rule-toggle { padding: var(--space-lg) var(--space-xl); font-size: 15px; min-height: 56px; }
+      .spell-item { padding: var(--space-md) var(--space-lg); }
+      .spell-checkbox { width: 36px; height: 36px; font-size: 18px; }
+      .bottom-nav { padding: var(--space-md) var(--space-xl) var(--space-md); max-width: 520px; margin: 0 auto; border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.5); }
     }
+
+    /* Focus visible */
+    :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-deep); }
+    ::-webkit-scrollbar-thumb { background: var(--border-medium); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold-dark); }
+
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   </style>
 </head>
 <body>
-  <div class="experimental-banner" style="background: rgba(216, 184, 115, 0.15); border: 1px solid var(--gold-dark); border-radius: 6px; padding: 8px 12px; margin: 12px; font-size: 12px; color: var(--gold); text-align: center;">
+  <div class="experimental-banner">
     ⚠️ EXPERIMENTAL UX PROPOSAL — NOT PRODUCTION
   </div>
-  
+
   <div class="app-container">
-    <div class="battle-header">
-      <div>
-        <div class="battle-title">Twin Star of Avelorn</div>
-        <div class="battle-points">1,997 pts</div>
+    <!-- Battle Header -->
+    <header class="battle-header">
+      <div class="battle-title-group">
+        <h1 class="battle-name" id="battleName">Twin Star of Avelorn</h1>
+        <div class="battle-points" id="battlePoints">1,997 pts · High Elf Realms · Open War</div>
       </div>
-      <div style="color: var(--gold); font-size: 20px;">⚔️</div>
-    </div>
-    
-    <div class="unit-selector">
-      <div class="unit-chip active" onclick="selectUnit(this, 'prince')">Prince</div>
-      <div class="unit-chip" onclick="selectUnit(this, 'archmage')">Archmage</div>
-      <div class="unit-chip" onclick="selectUnit(this, 'helms')">Silver Helms</div>
-      <div class="unit-chip" onclick="selectUnit(this, 'skycutter')">Lothern Skycutter</div>
-      <div class="unit-chip" onclick="selectUnit(this, 'sisters')">Sisters of Avelorn</div>
-    </div>
-    
-    <div class="battle-view">
-      <div class="focused-profile">
-        <div class="focused-unit-name">Prince on Dragon Lair</div>
-        
-        <div class="core-stats">
-          <div class="stat-block">
-            <div class="stat-label">Move</div>
-            <div class="stat-value enhanced">6"</div>
-          </div>
-          <div class="stat-block">
-            <div class="stat-label">Attack</div>
-            <div class="stat-value">4</div>
-          </div>
-          <div class="stat-block">
-            <div class="stat-label">Wounds</div>
-            <div class="stat-value">5</div>
-          </div>
-        </div>
-        
-        <div class="action-section">
-          <div class="action-heading">Combat Weapon</div>
-          <div class="weapon-selector">
-            <button class="weapon-btn selected" onclick="selectWeapon(this, 'halberd')">Halberd</button>
-            <button class="weapon-btn" onclick="selectWeapon(this, 'hand')">Hand Weapon</button>
-          </div>
-          <div class="weapon-details" id="weapon-halberd">
-            <div class="weapon-stat-row">
-              <span class="weapon-stat-label">Attacks</span>
-              <span class="weapon-stat-value">4</span>
-            </div>
-            <div class="weapon-stat-row">
-              <span class="weapon-stat-label">WS</span>
-              <span class="weapon-stat-value">5+</span>
-            </div>
-            <div class="weapon-stat-row">
-              <span class="weapon-stat-label">Strength</span>
-              <span class="weapon-stat-value">×2</span>
-            </div>
-            <div class="weapon-stat-row">
-              <span class="weapon-stat-label">AP</span>
-              <span class="weapon-stat-value">-2</span>
-            </div>
-          </div>
-          <div class="weapon-details" id="weapon-hand" style="display: none;">
-            <div class="weapon-stat-row">
-              <span class="weapon-stat-label">Attacks</span>
-              <span class="weapon-stat-value">4</span>
-            </div>
-            <div class="weapon-stat-row">
-              <span class="weapon-stat-label">WS</span>
-              <span class="weapon-stat-value">5+</span>
-            </div>
-            <div class="weapon-stat-row">
-              <span class="weapon-stat-label">Strength</span>
-              <span class="weapon-stat-value">×1</span>
-            </div>
-            <div class="weapon-stat-row">
-              <span class="weapon-stat-label">AP</span>
-              <span class="weapon-stat-value">0</span>
-            </div>
-          </div>
-        </div>
-        
-        <div class="action-section">
-          <div class="action-heading">Defence</div>
-          <div class="defence-grid">
-            <div class="defence-item">
-              <span class="defence-label">Armour</span>
-              <span class="defence-value">3+</span>
-            </div>
-            <div class="defence-item">
-              <span class="defence-label">Ward</span>
-              <span class="defence-value">5+</span>
-            </div>
-            <div class="defence-item">
-              <span class="defence-label">Regen</span>
-              <span class="defence-value">5+</span>
-            </div>
-          </div>
-          
-          <div class="single-use-tracker">
-            <div class="single-use-item" id="opal-item">
-              <input type="checkbox" class="item-checkbox" onchange="toggleSpent('opal-item')">
-              <span class="item-label">Opal Amulet (2+ ward, 1 use)</span>
-            </div>
-          </div>
-        </div>
-        
-        <div class="action-section">
-          <div class="action-heading">Special Rules</div>
-          <div class="rule-accordion">
-            <button class="rule-toggle" onclick="toggleRule(this)">Dragon Lair</button>
-            <div class="rule-content">This model is riding a dragon. Add 1 to the rider's Attack characteristic and re-roll failed attack rolls.</div>
-            
-            <button class="rule-toggle" onclick="toggleRule(this)">High Elf</button>
-            <div class="rule-content">This model uses High Elf rules for all game mechanics.</div>
-            
-            <button class="rule-toggle" onclick="toggleRule(this)">Dragon Breath</button>
-            <div class="rule-content">Once per battle, as a shooting attack, the dragon can breathe magical fire. Range 12", A D6, S 5, AP -2. Hits are resolved at the target's initiative step by step.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    
-    <div class="bottom-nav">
-      <button class="nav-btn active">
-        <span class="nav-icon">⚔️</span>
+      <span class="battle-icon" aria-hidden="true">⚔</span>
+    </header>
+
+    <!-- Unit Selector -->
+    <nav class="unit-selector" id="unitSelector" role="tablist" aria-label="Select unit"></nav>
+
+    <!-- Battle View -->
+    <main class="battle-view" id="battleView" role="main"></main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" role="navigation" aria-label="Main navigation">
+      <button class="nav-btn active" data-tab="battle" aria-selected="true">
+        <span class="nav-icon" aria-hidden="true">⚔</span>
         <span>Battle</span>
       </button>
-      <button class="nav-btn">
-        <span class="nav-icon">📋</span>
+      <button class="nav-btn" data-tab="army" aria-selected="false">
+        <span class="nav-icon" aria-hidden="true">📋</span>
         <span>Army</span>
       </button>
-      <button class="nav-btn">
-        <span class="nav-icon">📖</span>
+      <button class="nav-btn" data-tab="rules" aria-selected="false">
+        <span class="nav-icon" aria-hidden="true">📖</span>
         <span>Rules</span>
       </button>
-      <button class="nav-btn">
-        <span class="nav-icon">⚙️</span>
+      <button class="nav-btn" data-tab="settings" aria-selected="false">
+        <span class="nav-icon" aria-hidden="true">⚙</span>
         <span>Settings</span>
       </button>
+    </nav>
+  </div>
+
+  <!-- Cross-preview navigation -->
+  <nav class="preview-nav">
+    <a href="../ux-a/">← Proposal A</a>
+    <a href="../../">Back to App →</a>
+  </nav>
+
+  <!-- Description Popover -->
+  <div class="popover-overlay" id="popoverOverlay" role="dialog" aria-modal="true" aria-labelledby="popoverTitle">
+    <div class="popover-panel">
+      <div class="popover-header">
+        <h2 class="popover-title" id="popoverTitle"></h2>
+        <button class="popover-close" id="popoverClose" aria-label="Close description">Close</button>
+      </div>
+      <div class="popover-body" id="popoverBody"></div>
     </div>
   </div>
-  
-  <div style="padding: 16px; text-align: center;">
-    <a href="../ux-a/" style="color: var(--gold); text-decoration: none; font-size: 13px; padding: 8px 12px; border: 1px solid var(--gold-dark); border-radius: 4px; margin-right: 8px;">← Proposal A</a>
-    <a href="../../" style="color: var(--gold); text-decoration: none; font-size: 13px; padding: 8px 12px; border: 1px solid var(--gold-dark); border-radius: 4px;">Back to App →</a>
-  </div>
-  
+
   <script>
-    function selectUnit(chip, unitId) {
-      document.querySelectorAll('.unit-chip').forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
-      // In a real implementation, this would swap the focused profile
+    // ============================================================
+    // TWIN STAR OF AVELORN — FULL ARMY DATA (same as Proposal A)
+    // ============================================================
+    const armyData = {
+      name: "Twin Star of Avelorn",
+      points: 1997,
+      faction: "High Elf Realms",
+      format: "Open War",
+      units: [
+        {
+          id: "prince",
+          name: "Prince on Star Dragon",
+          quantity: 1,
+          points: 500,
+          section: "Characters",
+          mount: "Star Dragon",
+          profiles: {
+            rider: { M: 5, WS: "5+", BS: "3+", S: 4, T: 3, W: 3, I: 6, A: 4, Ld: 9 },
+            mount: { M: 9, WS: "5+", BS: "—", S: 6, T: 6, W: 6, I: 3, A: 5, Ld: 9 },
+            combined: { M: "5 [9]", WS: "5+", BS: "3+", S: 4, T: "3 [6]", W: "3 [9]", I: 6, A: 5, Ld: 9 }
+          },
+          weapons: {
+            shooting: [],
+            combat: [
+              { id: "halberd", owner: "Prince", name: "Halberd", range: "—", A: 4, WS: "5+", S: "×2", AP: "-2", special: "Armour Bane (2)", active: true },
+              { id: "hand-weapon", owner: "Prince", name: "Hand Weapon", range: "—", A: 4, WS: "5+", S: "×1", AP: "0", special: "", active: false },
+              { id: "dragon-claws", owner: "Star Dragon", name: "Claws & Teeth", range: "—", A: 5, WS: "5+", S: 6, AP: "-2", special: "", active: true },
+              { id: "dragon-breath", owner: "Star Dragon", name: "Breath Weapon (S5, AP-2)", range: "12\"", A: "D6", WS: "—", S: 5, AP: "-2", special: "Flaming Attacks", active: false }
+            ]
+          },
+          defence: {
+            rider: { armour: "3+", ward: "5+", regen: "—" },
+            mount: { armour: "—", ward: "—", regen: "—" },
+            items: [
+              { id: "opal", name: "Opal Amulet", desc: "2+ Ward save. Single use.", type: "single-use", expended: false },
+              { id: "seed", name: "Seed of Rebirth", desc: "Once per game, at the start of any phase, the bearer recovers D3 lost Wounds.", type: "single-use", expended: false },
+              { id: "caledor", name: "Armour of Caledor", desc: "Heavy armour. The bearer has a 2+ armour save that cannot be improved.", type: "equipment", expended: false },
+              { id: "pure-heart", name: "Pure of Heart", desc: "The model is Immune to Psychology.", type: "special", expended: false }
+            ]
+          },
+          rules: [
+            { id: "dragon-lair", name: "Dragon Lair", type: "standard", desc: "This model is riding a Star Dragon. Add 1 to the rider's Attack characteristic. The rider and mount use the higher of their Weapon Skill values." },
+            { id: "high-elf", name: "High Elf", type: "standard", desc: "This model uses High Elf rules for all game mechanics." },
+            { id: "dragon-breath-rule", name: "Dragon Breath", type: "additional", desc: "Once per battle, as a shooting attack, the Star Dragon can breathe magical fire. Range 12\", A D6, S 5, AP -2. Flaming Attacks." }
+          ],
+          spells: [],
+          equipment: [
+            { group: "Prince", items: [
+              { name: "Hand Weapon", type: "standard" },
+              { name: "Halberd", type: "additional" },
+              { name: "Light Armour", type: "standard" },
+              { name: "Shield", type: "standard" },
+              { name: "Armour of Caledor", type: "magic-item", magic: true },
+              { name: "Opal Amulet", type: "magic-item", magic: true },
+              { name: "Seed of Rebirth", type: "magic-item", magic: true },
+              { name: "Pure of Heart", type: "special" }
+            ]},
+            { group: "Star Dragon", items: [
+              { name: "Claws & Teeth", type: "standard" },
+              { name: "Scaly Skin (5+)", type: "standard" }
+            ]}
+          ]
+        },
+        {
+          id: "archmage",
+          name: "Archmage on Star Dragon",
+          quantity: 1,
+          points: 500,
+          section: "Characters",
+          mount: "Star Dragon",
+          profiles: {
+            rider: { M: 5, WS: "4+", BS: "3+", S: 3, T: 3, W: 3, I: 6, A: 2, Ld: 9 },
+            mount: { M: 9, WS: "5+", BS: "—", S: 6, T: 6, W: 6, I: 3, A: 5, Ld: 9 },
+            combined: { M: "5 [9]", WS: "4+", BS: "3+", S: 3, T: "3 [6]", W: "3 [9]", I: 6, A: 3, Ld: 9 }
+          },
+          weapons: {
+            shooting: [],
+            combat: [
+              { id: "archmage-hw", owner: "Archmage", name: "Hand Weapon", range: "—", A: 2, WS: "4+", S: "×1", AP: "0", special: "", active: true },
+              { id: "archmage-dragon-claws", owner: "Star Dragon", name: "Claws & Teeth", range: "—", A: 5, WS: "5+", S: 6, AP: "-2", special: "", active: true },
+              { id: "archmage-dragon-breath", owner: "Star Dragon", name: "Breath Weapon (S5, AP-2)", range: "12\"", A: "D6", WS: "—", S: 5, AP: "-2", special: "Flaming Attacks", active: false }
+            ]
+          },
+          defence: {
+            rider: { armour: "—", ward: "5+", regen: "—" },
+            mount: { armour: "—", ward: "—", regen: "—" },
+            items: [
+              { id: "becalming", name: "Becalming Orb", desc: "Enemy Wizards within 12\" suffer -1 to cast. Single use.", type: "single-use", expended: false },
+              { id: "burning-blade", name: "Burning Blade", desc: "All attacks made with this weapon have the Flaming Attacks rule.", type: "equipment", expended: false },
+              { id: "talisman", name: "Talisman of Protection", desc: "The bearer has a 5+ Ward save.", type: "equipment", expended: false },
+              { id: "pure-heart-2", name: "Pure of Heart", desc: "The model is Immune to Psychology.", type: "special", expended: false }
+            ]
+          },
+          rules: [
+            { id: "archmage-dragon-lair", name: "Dragon Lair", type: "standard", desc: "This model is riding a Star Dragon. Add 1 to the rider's Attack characteristic. The rider and mount use the higher of their Weapon Skill values." },
+            { id: "archmage-high-elf", name: "High Elf", type: "standard", desc: "This model uses High Elf rules for all game mechanics." },
+            { id: "wizard-l3", name: "Wizard (Level 3)", type: "standard", desc: "This model is a Level 3 Wizard." },
+            { id: "high-magic", name: "High Magic", type: "additional", desc: "This Wizard uses the Lore of High Magic." }
+          ],
+          spells: [
+            { id: "spell-1", name: "Hand of Glory", type: "Signature", cv: "6+", range: "18\"", known: false },
+            { id: "spell-2", name: "Walk Between Worlds", type: "Signature", cv: "7+", range: "24\"", known: false },
+            { id: "spell-3", name: "Flames of the Phoenix", type: "Standard", cv: "8+", range: "24\"", known: false },
+            { id: "spell-4", name: "Shield of Saphery", type: "Standard", cv: "7+", range: "18\"", known: false },
+            { id: "spell-5", name: "Tempest", type: "Standard", cv: "10+", range: "24\"", known: false },
+            { id: "spell-6", name: "Drain Magic", type: "Standard", cv: "9+", range: "30\"", known: false }
+          ],
+          equipment: [
+            { group: "Archmage", items: [
+              { name: "Hand Weapon", type: "standard" },
+              { name: "Becalming Orb", type: "magic-item", magic: true },
+              { name: "Burning Blade", type: "magic-item", magic: true },
+              { name: "Talisman of Protection", type: "magic-item", magic: true },
+              { name: "Pure of Heart", type: "special" }
+            ]},
+            { group: "Star Dragon", items: [
+              { name: "Claws & Teeth", type: "standard" },
+              { name: "Scaly Skin (5+)", type: "standard" }
+            ]}
+          ]
+        },
+        {
+          id: "helms-1",
+          name: "Silver Helms",
+          quantity: 10,
+          points: 283,
+          section: "Core Units",
+          mount: "Barded Warhorse",
+          profiles: {
+            rider: { M: 8, WS: "4+", BS: "4+", S: 3, T: 3, W: 1, I: 5, A: 1, Ld: 8 },
+            mount: { M: 8, WS: "3+", BS: "—", S: 3, T: 3, W: 1, I: 3, A: 1, Ld: 5 },
+            combined: { M: "8", WS: "4+", BS: "4+", S: 3, T: 3, W: 1, I: 5, A: 1, Ld: 8 }
+          },
+          weapons: {
+            shooting: [],
+            combat: [
+              { id: "helms-lance", owner: "Silver Helms", name: "Lance", range: "—", A: 1, WS: "4+", S: "S+2", AP: "-2", special: "Charge only", active: true },
+              { id: "helms-hw", owner: "Silver Helms", name: "Hand Weapon", range: "—", A: 1, WS: "4+", S: "×1", AP: "0", special: "", active: false },
+              { id: "helms-hooves", owner: "Barded Warhorse", name: "Hooves", range: "—", A: 1, WS: "3+", S: 3, AP: "0", special: "", active: true }
+            ]
+          },
+          defence: {
+            rider: { armour: "3+", ward: "—", regen: "—" },
+            mount: { armour: "—", ward: "—", regen: "—" },
+            items: [
+              { id: "high-helm", name: "High Helm (Champion)", desc: "Ring of Fury — the champion gains +1 Attack and their attacks have Armour Bane (1).", type: "command", expended: false },
+              { id: "standard", name: "Standard Bearer", desc: "Unit gains +1 Combat Resolution.", type: "command", expended: false },
+              { id: "musician", name: "Musician", desc: "Unit may re-roll failed Swift Reform tests.", type: "command", expended: false }
+            ]
+          },
+          rules: [
+            { id: "helms-high-elf", name: "High Elf", type: "standard", desc: "This unit uses High Elf rules for all game mechanics." },
+            { id: "helms-cavalry", name: "Cavalry", type: "standard", desc: "Swiftstride, Impact Hits (1, S3) on the charge." }
+          ],
+          spells: [],
+          equipment: [
+            { group: "Silver Helms", items: [
+              { name: "Hand Weapons", type: "standard" },
+              { name: "Lances", type: "additional" },
+              { name: "Heavy Armour", type: "standard" },
+              { name: "Barding", type: "standard" },
+              { name: "Shields", type: "standard" }
+            ]},
+            { group: "High Helm (Champion)", items: [
+              { name: "Ring of Fury", type: "magic-item", magic: true }
+            ]}
+          ]
+        },
+        {
+          id: "helms-2",
+          name: "Silver Helms",
+          quantity: 10,
+          points: 283,
+          section: "Core Units",
+          mount: "Barded Warhorse",
+          profiles: {
+            rider: { M: 8, WS: "4+", BS: "4+", S: 3, T: 3, W: 1, I: 5, A: 1, Ld: 8 },
+            mount: { M: 8, WS: "3+", BS: "—", S: 3, T: 3, W: 1, I: 3, A: 1, Ld: 5 },
+            combined: { M: "8", WS: "4+", BS: "4+", S: 3, T: 3, W: 1, I: 5, A: 1, Ld: 8 }
+          },
+          weapons: {
+            shooting: [],
+            combat: [
+              { id: "helms2-lance", owner: "Silver Helms", name: "Lance", range: "—", A: 1, WS: "4+", S: "S+2", AP: "-2", special: "Charge only", active: true },
+              { id: "helms2-hw", owner: "Silver Helms", name: "Hand Weapon", range: "—", A: 1, WS: "4+", S: "×1", AP: "0", special: "", active: false },
+              { id: "helms2-hooves", owner: "Barded Warhorse", name: "Hooves", range: "—", A: 1, WS: "3+", S: 3, AP: "0", special: "", active: true }
+            ]
+          },
+          defence: {
+            rider: { armour: "3+", ward: "—", regen: "—" },
+            mount: { armour: "—", ward: "—", regen: "—" },
+            items: [
+              { id: "high-helm-2", name: "High Helm (Champion)", desc: "Ring of Fury — the champion gains +1 Attack and their attacks have Armour Bane (1).", type: "command", expended: false },
+              { id: "standard-2", name: "Standard Bearer", desc: "Unit gains +1 Combat Resolution.", type: "command", expended: false },
+              { id: "musician-2", name: "Musician", desc: "Unit may re-roll failed Swift Reform tests.", type: "command", expended: false }
+            ]
+          },
+          rules: [
+            { id: "helms2-high-elf", name: "High Elf", type: "standard", desc: "This unit uses High Elf rules for all game mechanics." },
+            { id: "helms2-cavalry", name: "Cavalry", type: "standard", desc: "Swiftstride, Impact Hits (1, S3) on the charge." }
+          ],
+          spells: [],
+          equipment: [
+            { group: "Silver Helms", items: [
+              { name: "Hand Weapons", type: "standard" },
+              { name: "Lances", type: "additional" },
+              { name: "Heavy Armour", type: "standard" },
+              { name: "Barding", type: "standard" },
+              { name: "Shields", type: "standard" }
+            ]},
+            { group: "High Helm (Champion)", items: [
+              { name: "Ring of Fury", type: "magic-item", magic: true }
+            ]}
+          ]
+        },
+        {
+          id: "skycutter-1",
+          name: "Lothern Skycutter",
+          quantity: 1,
+          points: 90,
+          section: "Rare Units",
+          mount: "Swiftfeather Roc",
+          profiles: {
+            rider: { M: "—", WS: "4+", BS: "4+", S: 3, T: 3, W: 2, I: 5, A: 2, Ld: 8 },
+            mount: { M: "10", WS: "4+", BS: "—", S: 4, T: 4, W: 3, I: 4, A: 3, Ld: 5 },
+            combined: { M: "10", WS: "4+", BS: "4+", S: 3, T: 4, W: 3, I: 5, A: 3, Ld: 8 }
+          },
+          weapons: {
+            shooting: [
+              { id: "skycutter-bow", owner: "Lothern Skycutter", name: "Shortbow", range: "18\"", A: 1, BS: "4+", S: 3, AP: "0", special: "", active: true }
+            ],
+            combat: [
+              { id: "skycutter-spear", owner: "Lothern Skycutter", name: "Cavalry Spear", range: "—", A: 2, WS: "4+", S: "S+1", AP: "0", special: "Charge only", active: true },
+              { id: "skycutter-claws", owner: "Swiftfeather Roc", name: "Wicked Claws", range: "—", A: 3, WS: "4+", S: 4, AP: "-1", special: "", active: true }
+            ]
+          },
+          defence: {
+            rider: { armour: "—", ward: "—", regen: "—" },
+            mount: { armour: "—", ward: "—", regen: "—" },
+            items: []
+          },
+          rules: [
+            { id: "skycutter-high-elf", name: "High Elf", type: "standard", desc: "This unit uses High Elf rules for all game mechanics." },
+            { id: "skycutter-fly", name: "Fly (10)", type: "standard", desc: "This model can Fly up to 10\"." },
+            { id: "skycutter-swiftfeather", name: "Swiftfeather Roc", type: "standard", desc: "The Roc's Wicked Claws have Armour Bane (1)." }
+          ],
+          spells: [],
+          equipment: [
+            { group: "Lothern Skycutter", items: [
+              { name: "Cavalry Spears", type: "standard" },
+              { name: "Shortbows", type: "standard" }
+            ]},
+            { group: "Swiftfeather Roc", items: [
+              { name: "Wicked Claws", type: "standard" }
+            ]}
+          ]
+        },
+        {
+          id: "skycutter-2",
+          name: "Lothern Skycutter",
+          quantity: 1,
+          points: 90,
+          section: "Rare Units",
+          mount: "Swiftfeather Roc",
+          profiles: {
+            rider: { M: "—", WS: "4+", BS: "4+", S: 3, T: 3, W: 2, I: 5, A: 2, Ld: 8 },
+            mount: { M: "10", WS: "4+", BS: "—", S: 4, T: 4, W: 3, I: 4, A: 3, Ld: 5 },
+            combined: { M: "10", WS: "4+", BS: "4+", S: 3, T: 4, W: 3, I: 5, A: 3, Ld: 8 }
+          },
+          weapons: {
+            shooting: [
+              { id: "skycutter2-bow", owner: "Lothern Skycutter", name: "Shortbow", range: "18\"", A: 1, BS: "4+", S: 3, AP: "0", special: "", active: true }
+            ],
+            combat: [
+              { id: "skycutter2-spear", owner: "Lothern Skycutter", name: "Cavalry Spear", range: "—", A: 2, WS: "4+", S: "S+1", AP: "0", special: "Charge only", active: true },
+              { id: "skycutter2-claws", owner: "Swiftfeather Roc", name: "Wicked Claws", range: "—", A: 3, WS: "4+", S: 4, AP: "-1", special: "", active: true }
+            ]
+          },
+          defence: {
+            rider: { armour: "—", ward: "—", regen: "—" },
+            mount: { armour: "—", ward: "—", regen: "—" },
+            items: []
+          },
+          rules: [
+            { id: "skycutter2-high-elf", name: "High Elf", type: "standard", desc: "This unit uses High Elf rules for all game mechanics." },
+            { id: "skycutter2-fly", name: "Fly (10)", type: "standard", desc: "This model can Fly up to 10\"." },
+            { id: "skycutter2-swiftfeather", name: "Swiftfeather Roc", type: "standard", desc: "The Roc's Wicked Claws have Armour Bane (1)." }
+          ],
+          spells: [],
+          equipment: [
+            { group: "Lothern Skycutter", items: [
+              { name: "Cavalry Spears", type: "standard" },
+              { name: "Shortbows", type: "standard" }
+            ]},
+            { group: "Swiftfeather Roc", items: [
+              { name: "Wicked Claws", type: "standard" }
+            ]}
+          ]
+        },
+        {
+          id: "sisters-1",
+          name: "Sisters of Avelorn",
+          quantity: 5,
+          points: 132,
+          section: "Rare Units",
+          mount: null,
+          profiles: {
+            rider: { M: 5, WS: "4+", BS: "3+", S: 3, T: 3, W: 1, I: 5, A: 1, Ld: 8 },
+            combined: { M: 5, WS: "4+", BS: "3+", S: 3, T: 3, W: 1, I: 5, A: 1, Ld: 8 }
+          },
+          weapons: {
+            shooting: [
+              { id: "sisters-bow", owner: "Sisters of Avelorn", name: "Bow of Avelorn", range: "24\"", A: 1, BS: "3+", S: 3, AP: "-1", special: "Armour Bane (1), Magical Attacks", active: true }
+            ],
+            combat: [
+              { id: "sisters-hw", owner: "Sisters of Avelorn", name: "Hand Weapon", range: "—", A: 1, WS: "4+", S: "×1", AP: "0", special: "", active: true }
+            ]
+          },
+          defence: {
+            rider: { armour: "5+", ward: "—", regen: "—" },
+            items: [
+              { id: "high-sister-1", name: "High Sister (Champion)", desc: "Bow of the Seafarer — range 30\", S4, AP-2, Magical Attacks.", type: "command", expended: false }
+            ]
+          },
+          rules: [
+            { id: "sisters-high-elf", name: "High Elf", type: "standard", desc: "This unit uses High Elf rules for all game mechanics." },
+            { id: "sisters-avelorn", name: "Sisters of Avelorn", type: "standard", desc: "Bows of Avelorn are Magical Attacks with Armour Bane (1)." }
+          ],
+          spells: [],
+          equipment: [
+            { group: "Sisters of Avelorn", items: [
+              { name: "Hand Weapons", type: "standard" },
+              { name: "Bows of Avelorn", type: "standard" },
+              { name: "Light Armour", type: "standard" }
+            ]},
+            { group: "High Sister (Champion)", items: [
+              { name: "Bow of the Seafarer", type: "magic-item", magic: true }
+            ]}
+          ]
+        },
+        {
+          id: "sisters-2",
+          name: "Sisters of Avelorn",
+          quantity: 5,
+          points: 117,
+          section: "Rare Units",
+          mount: null,
+          profiles: {
+            rider: { M: 5, WS: "4+", BS: "3+", S: 3, T: 3, W: 1, I: 5, A: 1, Ld: 8 },
+            combined: { M: 5, WS: "4+", BS: "3+", S: 3, T: 3, W: 1, I: 5, A: 1, Ld: 8 }
+          },
+          weapons: {
+            shooting: [
+              { id: "sisters2-bow", owner: "Sisters of Avelorn", name: "Bow of Avelorn", range: "24\"", A: 1, BS: "3+", S: 3, AP: "-1", special: "Armour Bane (1), Magical Attacks", active: true }
+            ],
+            combat: [
+              { id: "sisters2-hw", owner: "Sisters of Avelorn", name: "Hand Weapon", range: "—", A: 1, WS: "4+", S: "×1", AP: "0", special: "", active: true }
+            ]
+          },
+          defence: {
+            rider: { armour: "5+", ward: "—", regen: "—" },
+            items: [
+              { id: "high-sister-2", name: "High Sister (Champion)", desc: "Ruby Ring of Ruin — Bound Spell (Power Level 3): Fireball.", type: "command", expended: false }
+            ]
+          },
+          rules: [
+            { id: "sisters2-high-elf", name: "High Elf", type: "standard", desc: "This unit uses High Elf rules for all game mechanics." },
+            { id: "sisters2-avelorn", name: "Sisters of Avelorn", type: "standard", desc: "Bows of Avelorn are Magical Attacks with Armour Bane (1)." }
+          ],
+          spells: [],
+          equipment: [
+            { group: "Sisters of Avelorn", items: [
+              { name: "Hand Weapons", type: "standard" },
+              { name: "Bows of Avelorn", type: "standard" },
+              { name: "Light Armour", type: "standard" }
+            ]},
+            { group: "High Sister (Champion)", items: [
+              { name: "Ruby Ring of Ruin", type: "magic-item", magic: true }
+            ]}
+          ]
+        }
+      ]
+    };
+
+    // ============================================================
+    // STATE MANAGEMENT
+    // ============================================================
+    const state = {
+      selectedUnitId: 'prince',
+      activeWeapons: new Map(),
+      knownSpells: new Map(),
+      spellFilters: new Map(),
+      expendedItems: new Map(),
+      activeTab: 'battle',
+      popoverTarget: null
+    };
+
+    const STORAGE_KEY = 'ux-b-battle-state';
+
+    function loadBattleState() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          const data = JSON.parse(stored);
+          if (data.expendedItems) {
+            Object.entries(data.expendedItems).forEach(([unitId, items]) => {
+              state.expendedItems.set(unitId, new Set(items));
+            });
+          }
+          if (data.knownSpells) {
+            Object.entries(data.knownSpells).forEach(([unitId, spells]) => {
+              state.knownSpells.set(unitId, new Set(spells));
+            });
+          }
+          if (data.activeWeapons) {
+            Object.entries(data.activeWeapons).forEach(([unitId, weaponId]) => {
+              state.activeWeapons.set(unitId, weaponId);
+            });
+          }
+          if (data.selectedUnitId && armyData.units.find(u => u.id === data.selectedUnitId)) {
+            state.selectedUnitId = data.selectedUnitId;
+          }
+        }
+      } catch (e) { console.warn('Failed to load battle state:', e); }
     }
-    
-    function selectWeapon(btn, weaponId) {
-      document.querySelectorAll('.weapon-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      
-      document.querySelectorAll('.weapon-details').forEach(d => d.style.display = 'none');
-      document.getElementById('weapon-' + weaponId).style.display = 'block';
+
+    function saveBattleState() {
+      try {
+        const data = {
+          expendedItems: {},
+          knownSpells: {},
+          activeWeapons: {},
+          selectedUnitId: state.selectedUnitId
+        };
+        state.expendedItems.forEach((items, unitId) => { data.expendedItems[unitId] = Array.from(items); });
+        state.knownSpells.forEach((spells, unitId) => { data.knownSpells[unitId] = Array.from(spells); });
+        state.activeWeapons.forEach((weaponId, unitId) => { data.activeWeapons[unitId] = weaponId; });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) { console.warn('Failed to save battle state:', e); }
     }
-    
-    function toggleRule(toggle) {
-      toggle.classList.toggle('expanded');
+
+    function getUnit(unitId) {
+      return armyData.units.find(u => u.id === unitId);
     }
-    
-    function toggleSpent(itemId) {
-      const item = document.getElementById(itemId);
-      const checkbox = item.querySelector('.item-checkbox');
-      if (checkbox.checked) {
-        item.classList.add('spent');
-      } else {
-        item.classList.remove('spent');
+
+    function getActiveWeapon(unitId) {
+      const weaponId = state.activeWeapons.get(unitId);
+      const unit = getUnit(unitId);
+      if (!unit) return null;
+      const allWeapons = [...(unit.weapons.shooting || []), ...(unit.weapons.combat || [])];
+      return allWeapons.find(w => w.id === weaponId) || allWeapons.find(w => w.active) || allWeapons[0] || null;
+    }
+
+    // ============================================================
+    // RENDERING
+    // ============================================================
+    function renderAll() {
+      renderUnitSelector();
+      renderFocusedProfile();
+    }
+
+    function renderUnitSelector() {
+      const container = document.getElementById('unitSelector');
+      container.innerHTML = armyData.units.map(unit => `
+        <button class="unit-chip ${state.selectedUnitId === unit.id ? 'active' : ''}" data-unit-id="${unit.id}" role="tab" aria-selected="${state.selectedUnitId === unit.id}" aria-controls="battleView">
+          ${escapeHtml(unit.name)}
+          ${unit.quantity > 1 ? `<span class="qty">${unit.quantity}x</span>` : ''}
+        </button>
+      `).join('');
+
+      container.querySelectorAll('.unit-chip').forEach(btn => {
+        btn.addEventListener('click', () => selectUnit(btn.dataset.unitId));
+      });
+    }
+
+    function renderFocusedProfile() {
+      const unit = getUnit(state.selectedUnitId);
+      if (!unit) return;
+
+      const activeWeapon = getActiveWeapon(state.selectedUnitId);
+      const profile = unit.profiles.combined || unit.profiles.rider;
+      const knownSet = state.knownSpells.get(unit.id) || new Set();
+      const spellFilter = state.spellFilters.get(unit.id) || false;
+      const expendedSet = state.expendedItems.get(unit.id) || new Set();
+
+      // Core stats: Move, Attacks, Wounds
+      const moveVal = profile.M;
+      const attackVal = profile.A;
+      const woundVal = profile.W;
+
+      document.getElementById('battleName').textContent = unit.name;
+      document.getElementById('battlePoints').textContent = `${unit.points} pts · ${armyData.faction} · ${armyData.format}`;
+
+      const battleView = document.getElementById('battleView');
+      battleView.innerHTML = `
+        <article class="focused-profile" data-unit-id="${unit.id}">
+          <h2 class="focused-unit-name">${escapeHtml(unit.name)}${unit.quantity > 1 ? ` (${unit.quantity}x)` : ''}</h2>
+
+          <div class="core-stats">
+            <div class="stat-block">
+              <div class="stat-label">Move</div>
+              <div class="stat-value ${typeof moveVal === 'string' && moveVal.includes('[') ? 'enhanced' : ''}">${escapeHtml(String(moveVal))}</div>
+              <div class="stat-sublabel">combined</div>
+            </div>
+            <div class="stat-block">
+              <div class="stat-label">Attacks</div>
+              <div class="stat-value ${activeWeapon && activeWeapon.S.startsWith('×') ? 'enhanced' : ''}">${escapeHtml(String(attackVal))}</div>
+              <div class="stat-sublabel">${activeWeapon ? escapeHtml(activeWeapon.name) : 'base'}</div>
+            </div>
+            <div class="stat-block">
+              <div class="stat-label">Wounds</div>
+              <div class="stat-value ${typeof woundVal === 'string' && woundVal.includes('[') ? 'enhanced' : ''}">${escapeHtml(String(woundVal))}</div>
+              <div class="stat-sublabel">combined</div>
+            </div>
+          </div>
+
+          ${renderWeaponsSection(unit, activeWeapon)}
+          ${renderDefenceSection(unit, expendedSet)}
+          ${renderRulesSection(unit)}
+          ${renderSpellsSection(unit, knownSet, spellFilter)}
+        </article>
+      `;
+
+      attachProfileEventListeners(unit.id);
+    }
+
+    function renderWeaponsSection(unit, activeWeapon) {
+      const shooting = unit.weapons.shooting || [];
+      const combat = unit.weapons.combat || [];
+      const allWeapons = [...shooting, ...combat];
+
+      if (allWeapons.length === 0) return '';
+
+      const hasShooting = shooting.length > 0;
+      const hasCombat = combat.length > 0;
+
+      let html = '';
+
+      if (hasShooting) {
+        html += `
+          <section class="action-section">
+            <h3 class="action-heading"><span class="icon" aria-hidden="true">🏹</span> Shooting</h3>
+            ${renderWeaponSelector(shooting, activeWeapon, unit.id)}
+            ${renderWeaponDetails(activeWeapon)}
+          </section>
+        `;
       }
+
+      if (hasCombat) {
+        html += `
+          <section class="action-section">
+            <h3 class="action-heading"><span class="icon" aria-hidden="true">⚔</span> Combat</h3>
+            ${renderWeaponSelector(combat, activeWeapon, unit.id)}
+            ${renderWeaponDetails(activeWeapon)}
+          </section>
+        `;
+      }
+
+      return html;
     }
+
+    function renderWeaponSelector(weapons, activeWeapon, unitId) {
+      return `
+        <div class="weapon-selector" role="radiogroup" aria-label="Select weapon">
+          ${weapons.map(w => `
+            <button class="weapon-btn ${w.id === activeWeapon?.id ? 'selected' : ''}" data-unit-id="${unitId}" data-weapon-id="${w.id}" role="radio" aria-checked="${w.id === activeWeapon?.id}">
+              <span class="weapon-name">${escapeHtml(w.name)}</span>
+              <span class="weapon-owner">${escapeHtml(w.owner)}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderWeaponDetails(weapon) {
+      if (!weapon) return '<div class="weapon-details">Select a weapon to see details</div>';
+
+      return `
+        <div class="weapon-details" data-weapon-id="${weapon.id}">
+          <div class="weapon-stat-row">
+            <span class="weapon-stat-label">Range</span>
+            <span class="weapon-stat-value">${escapeHtml(weapon.range)}</span>
+          </div>
+          <div class="weapon-stat-row">
+            <span class="weapon-stat-label">Attacks</span>
+            <span class="weapon-stat-value">${escapeHtml(String(weapon.A))}</span>
+          </div>
+          <div class="weapon-stat-row">
+            <span class="weapon-stat-label">WS/BS</span>
+            <span class="weapon-stat-value">${escapeHtml(weapon.WS)}</span>
+          </div>
+          <div class="weapon-stat-row">
+            <span class="weapon-stat-label">Strength</span>
+            <span class="weapon-stat-value ${weapon.S.startsWith('×') || weapon.S.startsWith('S+') ? 'adjusted' : ''}">${escapeHtml(weapon.S)}</span>
+          </div>
+          <div class="weapon-stat-row">
+            <span class="weapon-stat-label">AP</span>
+            <span class="weapon-stat-value">${escapeHtml(weapon.AP)}</span>
+          </div>
+          ${weapon.special ? `
+            <div class="weapon-stat-row">
+              <span class="weapon-stat-label">Special</span>
+              <span class="weapon-stat-value" style="color: var(--blue-magic); font-family: inherit;">${escapeHtml(weapon.special)}</span>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderDefenceSection(unit, expendedSet) {
+      const defence = unit.defence;
+      const rider = defence.rider;
+      const mount = defence.mount;
+      const items = defence.items || [];
+
+      let html = `
+        <section class="action-section">
+          <h3 class="action-heading"><span class="icon" aria-hidden="true">🛡</span> Defence</h3>
+          <div class="defence-grid">
+            <div class="defence-item">
+              <div class="defence-label">Armour</div>
+              <div class="defence-value">${escapeHtml(rider.armour)}</div>
+            </div>
+            <div class="defence-item">
+              <div class="defence-label">Ward</div>
+              <div class="defence-value">${escapeHtml(rider.ward)}</div>
+            </div>
+          </div>
+      `;
+
+      if (mount && (mount.armour !== '—' || mount.ward !== '—')) {
+        html += `
+          <div class="defence-grid" style="margin-top: var(--space-sm);">
+            <div class="defence-item mount">
+              <div class="defence-label">Mount Armour</div>
+              <div class="defence-value">${escapeHtml(mount.armour)}</div>
+            </div>
+            <div class="defence-item mount">
+              <div class="defence-label">Mount Ward</div>
+              <div class="defence-value">${escapeHtml(mount.ward)}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      html += `</div>`;
+
+      if (items.length > 0) {
+        html += `
+          <div class="single-use-tracker">
+            ${items.map(item => `
+              <div class="single-use-item ${expendedSet.has(item.id) ? 'spent' : ''}" data-unit-id="${unit.id}" data-item-id="${item.id}">
+                ${item.type === 'single-use' ? `<input type="checkbox" class="item-checkbox" ${expendedSet.has(item.id) ? 'checked' : ''} aria-label="${expendedSet.has(item.id) ? 'Mark available' : 'Mark expended'}: ${escapeHtml(item.name)}">` : ''}
+                <div class="item-info">
+                  <div class="item-name">${escapeHtml(item.name)}</div>
+                  <div class="item-desc">${escapeHtml(item.desc)}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      html += `</section>`;
+      return html;
+    }
+
+    function renderRulesSection(unit) {
+      if (!unit.rules || unit.rules.length === 0) return '';
+
+      return `
+        <section class="action-section">
+          <h3 class="action-heading"><span class="icon" aria-hidden="true">📜</span> Special Rules</h3>
+          <div class="rule-accordion">
+            ${unit.rules.map(rule => `
+              <button class="rule-toggle" data-rule-id="${rule.id}" aria-expanded="false">
+                ${escapeHtml(rule.name)}
+              </button>
+              <div class="rule-content">${escapeHtml(rule.desc)}</div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderSpellsSection(unit, knownSet, filter) {
+      if (!unit.spells || unit.spells.length === 0) return '';
+
+      const displaySpells = filter ? unit.spells.filter(s => knownSet.has(s.id)) : unit.spells;
+      const knownCount = knownSet.size;
+      const totalCount = unit.spells.length;
+
+      return `
+        <section class="action-section spells-section">
+          <div class="spells-header">
+            <span class="spells-title">Spells (High Magic)</span>
+            <span class="spells-counter">Known: ${knownCount} / ${totalCount}</span>
+          </div>
+          <div class="spell-controls">
+            <button class="spell-filter-btn ${filter ? 'active' : ''}" data-unit-id="${unit.id}" aria-pressed="${filter}">Show known only</button>
+            <button class="spell-reset-btn" data-unit-id="${unit.id}" ${knownCount === 0 ? 'disabled' : ''}>Reset</button>
+          </div>
+          <div class="spell-list">
+            ${displaySpells.map(spell => `
+              <div class="spell-item">
+                <button class="spell-checkbox ${knownSet.has(spell.id) ? 'known' : ''}" data-unit-id="${unit.id}" data-spell-id="${spell.id}" aria-pressed="${knownSet.has(spell.id)}" aria-label="${knownSet.has(spell.id) ? 'Mark unknown' : 'Mark known'}: ${escapeHtml(spell.name)}">
+                  ${knownSet.has(spell.id) ? '✓' : ''}
+                </button>
+                <div class="spell-info">
+                  <div class="spell-name" data-action="open-popover" data-popover-title="${escapeHtml(spell.name)}" data-popover-text="Type: ${escapeHtml(spell.type)}\nCasting Value: ${escapeHtml(spell.cv)}\nRange: ${escapeHtml(spell.range)}">${escapeHtml(spell.name)}</div>
+                  <div class="spell-meta">${escapeHtml(spell.cv)} • ${escapeHtml(spell.range)}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    // ============================================================
+    // EVENT HANDLERS
+    // ============================================================
+    function attachProfileEventListeners(unitId) {
+      // Weapon selection
+      document.querySelectorAll('.weapon-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectWeapon(unitId, btn.dataset.weaponId));
+      });
+
+      // Rule toggles
+      document.querySelectorAll('.rule-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          btn.classList.toggle('expanded');
+          btn.setAttribute('aria-expanded', btn.classList.contains('expanded'));
+        });
+      });
+
+      // Spell toggle
+      document.querySelectorAll('.spell-checkbox').forEach(btn => {
+        btn.addEventListener('click', () => toggleSpell(unitId, btn.dataset.spellId));
+      });
+
+      // Spell filter
+      document.querySelectorAll('.spell-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => toggleSpellFilter(unitId));
+      });
+
+      // Spell reset
+      document.querySelectorAll('.spell-reset-btn').forEach(btn => {
+        btn.addEventListener('click', () => resetSpells(unitId));
+      });
+
+      // Expended items
+      document.querySelectorAll('.item-checkbox').forEach(cb => {
+        cb.addEventListener('change', e => {
+          const itemId = e.target.closest('.single-use-item').dataset.itemId;
+          toggleExpended(unitId, itemId, e.target.checked);
+        });
+      });
+
+      // Popover triggers
+      document.querySelectorAll('[data-action="open-popover"]').forEach(el => {
+        el.addEventListener('click', e => {
+          e.stopPropagation();
+          openPopover(e.currentTarget.dataset.popoverTitle, e.currentTarget.dataset.popoverText);
+        });
+      });
+    }
+
+    function selectUnit(unitId) {
+      state.selectedUnitId = unitId;
+      saveBattleState();
+      renderAll();
+      // Scroll unit selector to show active
+      const activeChip = document.querySelector(`.unit-chip.active`);
+      if (activeChip) activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center' });
+    }
+
+    function selectWeapon(unitId, weaponId) {
+      state.activeWeapons.set(unitId, weaponId);
+      saveBattleState();
+      renderFocusedProfile();
+    }
+
+    function toggleSpell(unitId, spellId) {
+      let set = state.knownSpells.get(unitId);
+      if (!set) { set = new Set(); state.knownSpells.set(unitId, set); }
+      if (set.has(spellId)) set.delete(spellId); else set.add(spellId);
+      saveBattleState();
+      renderFocusedProfile();
+    }
+
+    function toggleSpellFilter(unitId) {
+      const current = state.spellFilters.get(unitId) || false;
+      state.spellFilters.set(unitId, !current);
+      saveBattleState();
+      renderFocusedProfile();
+    }
+
+    function resetSpells(unitId) {
+      state.knownSpells.set(unitId, new Set());
+      state.spellFilters.set(unitId, false);
+      saveBattleState();
+      renderFocusedProfile();
+    }
+
+    function toggleExpended(unitId, itemId, expended) {
+      let set = state.expendedItems.get(unitId);
+      if (!set) { set = new Set(); state.expendedItems.set(unitId, set); }
+      if (expended) set.add(itemId); else set.delete(itemId);
+      saveBattleState();
+      renderFocusedProfile();
+    }
+
+    function openPopover(title, text) {
+      const overlay = document.getElementById('popoverOverlay');
+      const titleEl = document.getElementById('popoverTitle');
+      const bodyEl = document.getElementById('popoverBody');
+
+      titleEl.textContent = title;
+
+      const lines = text.split('\n');
+      let html = '';
+      if (lines.length > 1 && (lines[0].startsWith('Type:') || lines[0].startsWith('Casting'))) {
+        html += '<div style="margin-bottom: var(--space-md);">';
+        lines.forEach(line => {
+          if (line.startsWith('Type:') || line.startsWith('Casting Value:') || line.startsWith('Range:')) {
+            html += `<div style="font-family: var(--font-mono); font-size: 13px; margin-bottom: 6px; color: var(--text-secondary);">${escapeHtml(line)}</div>`;
+          }
+        });
+        html += '</div>';
+      } else {
+        html += `<div class="popover-text">${escapeHtml(text)}</div>`;
+      }
+      html += '<div class="popover-meta">Source: tow.whfb.app live data</div>';
+      bodyEl.innerHTML = html;
+
+      overlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      document.getElementById('popoverClose').focus();
+    }
+
+    function closePopover() {
+      const overlay = document.getElementById('popoverOverlay');
+      overlay.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Bottom nav tabs
+    document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn[data-tab]').forEach(b => {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        state.activeTab = btn.dataset.tab;
+        // In a real app, this would switch views
+      });
+    });
+
+    // Popover close
+    document.getElementById('popoverClose').addEventListener('click', closePopover);
+    document.getElementById('popoverOverlay').addEventListener('click', e => {
+      if (e.target === e.currentTarget) closePopover();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopover(); });
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    loadBattleState();
+    renderAll();
+
+    // Debug
+    window.__UX_B_STATE = state;
+    window.__UX_B_ARMY = armyData;
   </script>
 </body>
 </html>
