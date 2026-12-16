@@ -327,6 +327,26 @@
       color: #cbd1d9;
     }
 
+    .version-panel-battle {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(191, 174, 137, 0.18);
+    }
+
+    .version-panel-battle-title {
+      margin: 0 0 4px;
+      color: var(--gold-bright);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .version-panel-battle-note {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
     .update-toast-button:hover,
     .update-toast-button:focus-visible {
       border-color: var(--gold-bright);
@@ -342,6 +362,124 @@
         width: 100%;
         opacity: 0.75;
       }
+    }
+
+    /* --- Defensive characteristics + single-use tracking (V7.12.8) --- */
+    .defensive-section {
+      margin: 2px 0 8px;
+    }
+
+    .defensive-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 14px;
+      padding: 6px 2px 2px;
+      border-top: 1px solid rgba(191, 174, 137, 0.14);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .defensive-owner {
+      color: var(--gold-bright);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .defensive-save {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+
+    .defensive-save-label {
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .defensive-save-value {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
+      font-weight: 700;
+      color: #86efac;
+      cursor: pointer;
+      text-decoration: underline dotted rgba(134, 239, 172, 0.55);
+      text-underline-offset: 3px;
+    }
+
+    .defensive-save-value:hover,
+    .defensive-save-value:focus-visible {
+      color: #bbf7d0;
+    }
+
+    .defensive-save-value.is-unresolved {
+      color: var(--muted);
+      font-weight: 600;
+      text-decoration-style: dashed;
+      text-decoration-color: rgba(167, 176, 189, 0.5);
+    }
+
+    .defensive-note {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .expended-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-right: 6px;
+      vertical-align: baseline;
+    }
+
+    .expended-checkbox {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: #f87171;
+      cursor: pointer;
+    }
+
+    .expended-label {
+      color: #f87171;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .single-use-expended {
+      color: #f87171 !important;
+      text-decoration: line-through;
+    }
+
+    .battle-reset-row {
+      margin-top: 10px;
+    }
+
+    .battle-reset-button {
+      min-height: 30px;
+      padding: 5px 12px;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 999px;
+      background: transparent;
+      color: #fca5a5;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .battle-reset-button:hover,
+    .battle-reset-button:focus-visible {
+      border-color: #f87171;
+      color: #fecaca;
     }
 
     main {
@@ -1723,6 +1861,11 @@
           <button id="versionPanelCheck" class="button-secondary" type="button">Check for Updates</button>
           <button id="versionPanelClose" class="button-secondary" type="button">Close</button>
         </div>
+        <div class="version-panel-battle">
+          <p class="version-panel-battle-title">Battle tracking</p>
+          <p id="versionPanelBattleNote" class="version-panel-battle-note">Spent single-use items stay spent across refreshes and app updates until you reset them.</p>
+          <button id="versionPanelBattleReset" class="battle-reset-button" type="button">New battle — reset spent items</button>
+        </div>
       </div>
     </div>
 
@@ -1787,6 +1930,87 @@
     let knownSpellSelections = new Map();
     let knownSpellFilters = new Map();
 
+    // Single-use item tracking (V7.12.8): expended state for verified
+    // single-use items/abilities. Key = `${panelId}|${ownerKey}|${sourceId}|${itemText}`
+    // (panel-scoped like known spells, plus owner + item identity so
+    // duplicate copies of the same item track independently). Unlike
+    // known spells this PERSISTS in localStorage across refreshes and
+    // app updates (battle-scoped), survives ordinary reprocessing
+    // (re-imports keep the same panel indices for the same list), and
+    // is restored across updates via the session seed. Cleared only by
+    // the explicit New Battle reset.
+    const EXPENDED_STORAGE_KEY = "owc-expended-items";
+    let expendedItems = new Map(); // key -> true
+    let expendedDirty = false;
+
+    let __testLocalStorageOverride = null;
+    function effectiveLocalStorage() {
+      if (__testLocalStorageOverride) return __testLocalStorageOverride;
+      try {
+        return typeof localStorage !== "undefined" ? localStorage : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function loadExpendedItems() {
+      try {
+        const store = effectiveLocalStorage();
+        const raw = store ? store.getItem(EXPENDED_STORAGE_KEY) : null;
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          for (const key of Object.keys(parsed)) {
+            if (parsed[key] === true) expendedItems.set(key, true);
+          }
+        }
+      } catch {
+        // Corrupt/unavailable storage — start clean, never throw.
+      }
+    }
+
+    function persistExpendedItems() {
+      try {
+        const store = effectiveLocalStorage();
+        if (!store) return;
+        const out = {};
+        for (const key of expendedItems.keys()) out[key] = true;
+        store.setItem(EXPENDED_STORAGE_KEY, JSON.stringify(out));
+        expendedDirty = false;
+      } catch {
+        expendedDirty = true;
+      }
+    }
+
+    function expendedKeyFor(panelId, ownerKey, item) {
+      if (!item || typeof item.sourceId !== "string" || !item.sourceId) return null;
+      const text = typeof item.text === "string" ? item.text : (typeof item.name === "string" ? item.name : "");
+      return `${panelId || ""}|${ownerKey || ""}|${item.sourceId}|${text}`;
+    }
+
+    function isExpended(key) {
+      return Boolean(key && expendedItems.has(key));
+    }
+
+    function setExpended(key, value) {
+      if (!key) return;
+      if (value) expendedItems.set(key, true);
+      else expendedItems.delete(key);
+      persistExpendedItems();
+    }
+
+    function resetExpendedItems() {
+      expendedItems = new Map();
+      try {
+        const store = effectiveLocalStorage();
+        if (store) store.removeItem(EXPENDED_STORAGE_KEY);
+      } catch {
+        // Ignore: in-memory state is already reset.
+      }
+    }
+
+    loadExpendedItems();
+
     function knownSpellsFor(occurrenceKey) {
       if (!knownSpellSelections.has(occurrenceKey)) {
         knownSpellSelections.set(occurrenceKey, new Set());
@@ -1809,6 +2033,413 @@
       set.add(sourceId);
       return true;
     }
+
+    // =====================================================================
+    // Defensive effect parsing (V7.12.8)
+    // ---------------------------------------------------------------------
+    // The source carries NO structured armour/ward/regeneration fields
+    // on equipment, special-rule or magic records (census-verified);
+    // effects live in item rule text. We parse ONLY bounded explicit
+    // patterns from text the server already embeds (descriptionText,
+    // already in the lookup response — zero new requests):
+    //   - "Armour Value: 6+" / "an armour value of 5+" (explicit suit)
+    //   - "is a suit of light/heavy/full plate armour" and
+    //     "counts as full plate armour" (FAQ mundane equivalents:
+    //     light 6+, heavy 5+, full plate 4+)
+    //   - shield / barding "+1 armour" prose (slot modifiers)
+    //   - "X+ Ward save against any wounds suffered" (persistent)
+    //   - "X+ Ward save against a single wound" (conditional/single-use)
+    //   - "Regeneration (X+)" grants and in-text regen values
+    //   - leading "Single use." / "Once per game" (expendable marker)
+    // Anything else (conditional phrasing we don't recognise, partial
+    // effects) fails closed: the value is listed, never computed.
+    // =====================================================================
+    const DEF_SUIT_VALUES = { light: 6, heavy: 5, "full plate": 4 };
+    const DEF_MUNDANE_SUIT_BY_NAME = {
+      "light armour": 6,
+      "heavy armour": 5,
+      "full plate armour": 4
+    };
+
+    function defTextOf(item) {
+      if (!item || typeof item !== "object") return "";
+      if (typeof item.descriptionText === "string" && item.descriptionText) return item.descriptionText;
+      if (typeof item.descriptionIntro === "string" && item.descriptionIntro) return item.descriptionIntro;
+      return "";
+    }
+
+    function defItemDisplayName(item) {
+      const raw = item && typeof item.text === "string" ? item.text : (item && typeof item.name === "string" ? item.name : "");
+      return toDisplayTitleCase ? toDisplayTitleCase(raw) : raw;
+    }
+
+    function parseDefSaveTarget(text) {
+      // "4+" -> 4 (integer target). Null for anything else.
+      if (typeof text !== "string") return null;
+      const m = /^(\d+)\+$/.exec(text.trim());
+      if (!m) return null;
+      const n = Number(m[1]);
+      return n >= 2 && n <= 7 ? n : null;
+    }
+
+    function isSingleUseItem(item) {
+      // Canonical source markers are SENTENCE-INITIAL within the
+      // opening ~400 chars of the effects text: "Single use." or
+      // "Once per game" — either at the absolute head OR after a
+      // restriction sentence ("Night Goblin characters only. Single
+      // use.…", "The Charmed Shield is a shield. In addition, once per
+      // game…"). Bounded + anchored (Reviewer P1-2) so mid-body
+      // mentions never qualify. The Extremely Common "*" name suffix
+      // is NOT a marker (unrelated).
+      const text = defTextOf(item);
+      if (!text) return false;
+      const head = text.replace(/^\s+/, "").slice(0, 400);
+      if (/^single use\b/i.test(head)) return true;
+      if (/^once per game\b/i.test(head)) return true;
+      if (/^0-1 per model\.\s*single use\b/i.test(head)) return true;
+      if (/[.!?]\s+(?:in addition,\s+)?single use\b/i.test(head)) return true;
+      if (/[.!?]\s+(?:in addition,\s+)?once per game\b/i.test(head)) return true;
+      return false;
+    }
+
+    function defensiveEffectsOf(item) {
+      // Returns {suit:{value,locked}|null, shieldBonus:bool, bardingBonus:bool,
+      //          wards:[{value,scope,persistent}], regens:[{value,sourceNote}],
+      //          singleUse:bool}
+      const effects = { suit: null, shieldBonus: false, bardingBonus: false, wards: [], regens: [], singleUse: false };
+      if (!item || typeof item !== "object") return effects;
+      const text = defTextOf(item);
+      const name = typeof item.name === "string" ? item.name : (typeof item.text === "string" ? item.text : "");
+      const nameKey = normalizeTokens(name).join(" ");
+      effects.singleUse = isSingleUseItem(item);
+
+      // Mundane suit by canonical name (Light/Heavy/Full Plate Armour
+      // records): value from the source constants above (their own
+      // "Armour Value: X+" text corroborates; see below).
+      if (Object.prototype.hasOwnProperty.call(DEF_MUNDANE_SUIT_BY_NAME, nameKey)) {
+        effects.suit = { value: DEF_MUNDANE_SUIT_BY_NAME[nameKey], locked: false, fromText: true };
+      }
+      if (nameKey === "shield") effects.shieldBonus = true;
+      if (nameKey === "barding") effects.bardingBonus = true;
+      if (nameKey === "regeneration (x+)") {
+        // The generic Regeneration rule grants nothing by itself; the
+        // granting item/special carries the value. No-op here.
+      }
+      // Special-rule records named "Regeneration (X+)" carry the value
+      // in their name even when no description text was embedded.
+      if (/^regeneration\s*\(/i.test(name)) {
+        const nm = /\((\d\+)\)/.exec(name);
+        if (nm) {
+          const value = parseDefSaveTarget(nm[1]);
+          if (value !== null) effects.regens.push({ value });
+        }
+      }
+
+      if (!text) return effects;
+      const lower = text.toLowerCase();
+
+      // Explicit armour value: "Armour Value: 6+" opening line, or
+      // "an armour value of 5+". Shield/barding slot holders carry
+      // example numbers in their prose — never read those as suits.
+      const slotHolder = nameKey === "shield" || nameKey === "barding";
+      let m = null;
+      if (!slotHolder) {
+        m = /armour value[:\s]+(\d\+)/i.exec(text);
+        if (!m) m = /armour value of (\d\+)/i.exec(text);
+      }
+      if (m) {
+        const value = parseDefSaveTarget(m[1]);
+        if (value !== null) {
+          const locked = /cannot be improved/i.test(text.slice(Math.max(0, m.index - 60), m.index + m[0].length + 120));
+          effects.suit = { value, locked, fromText: true };
+        }
+      }
+      // "counts as full plate armour" (drakon scales) and
+      // "is a suit of heavy armour" (magic armour mundane kinds).
+      const suitKind = /\bcounts as (light|heavy|full plate) armour\b/i.exec(text)
+        || /\bsuit of (light|heavy|full plate) armour\b/i.exec(text)
+        || /\b(light|heavy|full plate) armour\b[^.]{0,40}\b(?:armour value|suit)\b/i.exec(text);
+      if (suitKind && !effects.suit) {
+        effects.suit = { value: DEF_SUIT_VALUES[suitKind[1].toLowerCase()], locked: false, fromText: true };
+      }
+      // "is a shield" / "is a suit of barding" magic equivalents.
+      if (!effects.shieldBonus && /\bis a shield\b/i.test(text) && !/\bmagic armour\b/i.test(text.replace(/\bis a shield\b/i, ""))) {
+        effects.shieldBonus = true;
+      }
+      if (!effects.bardingBonus && /\bbarding\b/i.test(text) && /\bcounts as barding\b|\bis barding\b|\bbarded\b/i.test(text)) {
+        effects.bardingBonus = true;
+      }
+      // Shield/barding slot holders never BE suits from their own
+      // example numbers ("for example, a model with light armour has
+      // 6+…"): their effect is the +1 bonus captured above. (Fix from
+      // live-browser verification: Shield text was misread as a 6+ suit.)
+      const isShieldOrBardingSlot = nameKey === "shield" || nameKey === "barding";
+      if (isShieldOrBardingSlot) {
+        effects.suit = null;
+      }
+      // Generic improvement prose (helm-class): "improves … armour value by 1"
+      // is a small armour improvement worn WITH armour; treat as a
+      // shield-like +1 modifier (documented in the breakdown). Never
+      // double-count barding's own improvement prose as a shield bonus.
+      if (!effects.shieldBonus && !effects.bardingBonus && !effects.suit && /improves?[^.]{0,60}armour value by 1\b/i.test(text)) {
+        effects.shieldBonus = true;
+      }
+
+      // Ward saves: persistent only when the granting sentence carries
+      // NO qualifier (phase names, "that were caused by", "when", "if",
+      // "while", "from … attacks"). Qualified wards are conditional:
+      // listed separately, never the persistent headline (Reviewer P1-1:
+      // e.g. Spellshield/Enchanted Shield/Shield of the Warrior True
+      // wordings all contain "against any wounds suffered that were…").
+      const wardSentenceOf = (idx) => {
+        const start = text.lastIndexOf(".", idx) + 1;
+        const dotEnd = text.indexOf(".", idx);
+        const end = dotEnd === -1 ? text.length : dotEnd + 1;
+        return text.slice(start, end);
+      };
+      const wardIsQualified = (sentence) =>
+        /\b(during|that were caused by|caused by|when|if|while|charged|charging|first wound|only against|against attacks? (?:with|made|sustained))\b/i.test(sentence)
+        || /\b(magic missile|non-magical|shooting phase|combat phase|melee phase)\b/i.test(sentence);
+      const wardRe = /(\d\+)\s+ward save against any wounds/gi;
+      let wm;
+      while ((wm = wardRe.exec(text)) !== null) {
+        const value = parseDefSaveTarget(wm[1]);
+        if (value === null) continue;
+        const sentence = wardSentenceOf(wm.index);
+        if (wardIsQualified(sentence)) {
+          effects.wards.push({ value, scope: "conditional", text: sentence.trim() });
+        } else {
+          effects.wards.push({ value, scope: "persistent", text: wm[0] });
+        }
+      }
+      const wardSingleRe = /(\d\+)\s+ward save against a single wound/gi;
+      while ((wm = wardSingleRe.exec(text)) !== null) {
+        const value = parseDefSaveTarget(wm[1]);
+        if (value !== null) effects.wards.push({ value, scope: "singleWound", text: wm[0] });
+      }
+      // "has a X+ Ward save" without the against-clause: only treat as
+      // persistent when the same sentence carries no condition words.
+      const wardLooseRe = /(\d\+)\s+ward save\b(?![^.]{0,80}\bagainst\b)/i;
+      if (effects.wards.length === 0 && (wm = wardLooseRe.exec(text)) !== null) {
+        const value = parseDefSaveTarget(wm[1]);
+        if (value !== null && !/\b(if|while|when|charging|charged|first wound)\b/i.test(text.slice(wm.index, wm.index + 140))) {
+          effects.wards.push({ value, scope: "persistent", text: wm[0] });
+        }
+      }
+
+      // Regeneration: "Regeneration (5+)" grants, or a ward-style
+      // sentence "5+ Regeneration save".
+      const regenGrantRe = /regeneration\s*\((\d\+)\)/gi;
+      while ((wm = regenGrantRe.exec(text)) !== null) {
+        const value = parseDefSaveTarget(wm[1]);
+        if (value !== null) effects.regens.push({ value });
+      }
+      const regenSentenceRe = /(\d\+)\s+regeneration save/gi;
+      while ((wm = regenSentenceRe.exec(text)) !== null) {
+        const value = parseDefSaveTarget(wm[1]);
+        if (value !== null && !effects.regens.some((r) => r.value === value)) effects.regens.push({ value });
+      }
+      void lower;
+      return effects;
+    }
+
+    function bestSaveTarget(values) {
+      // Lowest target number wins ("best" save). Null when empty.
+      if (!values || values.length === 0) return null;
+      return values.reduce((a, b) => (a === null || b < a ? b : a), null);
+    }
+
+    function isFullyConsumedWhenExpended(item) {
+      // Items whose whole identity is the single-use effect (e.g. a
+      // one-shot ward talisman with no other effect): expending spends
+      // the item. Partial items (a magic shield that reverts to an
+      // ordinary shield, an armour granting a persistent Ward plus a
+      // one-use benefit) keep their permanent effects — only the
+      // single-use effect is spent. Heuristic, source-worded: partial
+      // items' text says what remains after use ("considered to be an
+      // ordinary …", "its wearer has …" persistent grants alongside).
+      const text = defTextOf(item);
+      if (/considered to be an ordinary/i.test(text)) return false;
+      const fx = defensiveEffectsOf(item);
+      const permanent = fx.wards.some((w) => w.scope === "persistent")
+        || (fx.suit && fx.suit.value !== null && !fx.wards.every((w) => w.scope === "singleWound") && fx.regens.length === 0 && /armour value|suit of/i.test(text));
+      if (permanent) return false;
+      return true;
+    }
+
+    // Pure defensive calculator (module scope so the focused tests
+    // can exercise it directly; panel code passes its panelId via ctx).
+    function computeDefensive(ownerKey, ownerLabel, items, ctx) {
+      // ctx: {troopSlugs, explicitArmourValue, isMountRecord, isRiddenMonsterOrChariot}
+      const lines = [];
+      let suit = null; // {value, locked, item} — magic suit wins over mundane
+      let suitIsMagic = false;
+      let shield = null;
+      let barding = null;
+      let armourBonus = 0;
+      const wardPersistent = [];
+      const wardConditional = [];
+      const regenValues = [];
+      let hasAnyEvidence = false;
+
+      for (const item of items) {
+        const fx = defensiveEffectsOf(item);
+        const nm = defItemDisplayName(item);
+        const isMagic = item.category === "magicItem" || (typeof item.magicType === "string" && item.magicType);
+        // V7.12.8 expend semantics (wired, Reviewer P2): an expended
+        // fully-consumed item contributes NOTHING (its whole identity
+        // was the single-use effect); an expended partial item keeps
+        // its permanent effects and loses only single-use ones
+        // (handled per-ward below). isFullyConsumedWhenExpended reads
+        // the item's own wording ("considered to be an ordinary…").
+        if (fx.singleUse) {
+          const spentKey = expendedKeyFor(ctx && ctx.panelId ? ctx.panelId : "", ownerKey, item);
+          if (spentKey && isExpended(spentKey) && isFullyConsumedWhenExpended(item)) {
+            lines.push(`${nm}: expended — the item is fully spent; none of its effects apply.`);
+            continue;
+          }
+        }
+        if (fx.suit && fx.suit.value !== null) {
+          hasAnyEvidence = true;
+          if (!suit || (isMagic && !suitIsMagic) || (isMagic === suitIsMagic && fx.suit.value < suit.value)) {
+            if (suit && suit.value !== fx.suit.value) {
+              lines.push(`${nm}: armour ${fx.suit.value}+ — ${isMagic ? "replaces" : "is"} the ${suitIsMagic ? "magic" : "mundane"} suit (${suit.value}+ from ${defItemDisplayName(suit.item)}); only one suit of armour may be worn.`);
+            } else if (!suit) {
+              lines.push(`${nm}: armour ${fx.suit.value}+${fx.suit.locked ? " (cannot be improved)" : ""}.`);
+            }
+            suit = { value: fx.suit.value, locked: fx.suit.locked, item };
+            suitIsMagic = Boolean(isMagic);
+          } else {
+            lines.push(`${nm}: armour ${fx.suit.value}+ noted but not worn (single-suit rule; ${defItemDisplayName(suit.item)} ${suit.value}+ applies).`);
+          }
+        }
+        if (fx.shieldBonus) {
+          hasAnyEvidence = true;
+          if (!shield) {
+            shield = item;
+            lines.push(`${nm}: carried shield improves armour by 1 (target −1), when available.`);
+          }
+        }
+        if (fx.bardingBonus) {
+          hasAnyEvidence = true;
+          if (!barding) {
+            barding = item;
+            lines.push(`${nm}: barding improves the combined model's armour by 1 (mount-worn).`);
+          }
+        }
+        for (const w of fx.wards) {
+          hasAnyEvidence = true;
+          if (w.scope === "persistent") {
+            wardPersistent.push({ value: w.value, item });
+            lines.push(`${nm}: ${w.value}+ Ward save against any wounds suffered (persistent).`);
+          } else {
+            const key = expendedKeyFor(ctx && ctx.panelId ? ctx.panelId : "", ownerKey, item);
+            const spent = isExpended(key);
+            wardConditional.push({ value: w.value, item, spent, key, conditionalText: w.scope === "conditional" ? w.text : null });
+            if (w.scope === "conditional") {
+              lines.push(`${nm}: ${w.value}+ Ward save — CONDITIONAL (${w.text || "qualified wording"}). Not a persistent save.`);
+            } else {
+              lines.push(`${nm}: ${w.value}+ Ward save against a single wound (${spent ? "expended — single-use benefit spent" : "single-use; available until expended"}).`);
+            }
+          }
+        }
+        for (const r of fx.regens) {
+          hasAnyEvidence = true;
+          regenValues.push({ value: r.value, item });
+          lines.push(`${nm}: Regeneration (${r.value}+).`);
+        }
+      }
+
+      // Explicit unit armourValue (monsters/chariots/war machines):
+      // the model's own armour when no suit evidence exists.
+      let explicitValue = null;
+      if (ctx && typeof ctx.explicitArmourValue === "string") {
+        explicitValue = parseDefSaveTarget(ctx.explicitArmourValue);
+      }
+
+      let armour = null;
+      let armourUnresolved = false;
+      const cap = troopArmourCap(ctx && ctx.troopSlugs);
+      if (suit) {
+        armour = suit.value;
+        let improved = false;
+        if (!suit.locked) {
+          if (shield) { armour -= 1; improved = true; }
+          if (barding) { armour -= 1; improved = true; }
+        } else {
+          if (shield || barding) lines.push(`Note: ${defItemDisplayName(suit.item)} cannot be improved — shield/barding bonuses do not apply.`);
+        }
+        if (cap !== null && armour < cap) {
+          lines.push(`Maximum Armour Value rule caps this troop type at ${cap}+ (bonuses beyond the cap have no effect).`);
+          armour = cap;
+        }
+        if (armour < 2) armour = 2;
+        void improved;
+      } else if (explicitValue !== null) {
+        armour = explicitValue;
+        lines.push(`Unit armour value ${explicitValue}+ (source explicit value).`);
+        if (shield) { armour -= 1; lines.push(`${defItemDisplayName(shield)}: carried shield improves armour by 1 (target −1).`); }
+        if (barding) { armour -= 1; lines.push(`${defItemDisplayName(barding)}: barding improves armour by 1.`); }
+        if (cap !== null && armour < cap) { lines.push(`Maximum Armour Value rule caps this troop type at ${cap}+.`); armour = cap; }
+        if (armour < 2) armour = 2;
+      } else if (hasAnyEvidence) {
+        // Ward/regen evidence exists but no armour suit evidence:
+        // baseline is 7+ (No Armour rule) — the only honest value,
+        // with shield evidence improving it when present.
+        armour = 7;
+        lines.push(`No armour suit evidenced — baseline armour value 7+ (no armour).`);
+        if (shield) { armour -= 1; lines.push(`${defItemDisplayName(shield)}: shield improves armour by 1 (7+ → 6+).`); }
+        if (barding) { armour -= 1; lines.push(`${defItemDisplayName(barding)}: barding improves armour by 1.`); }
+      } else {
+        armourUnresolved = true;
+        lines.push(`No verified armour evidence for ${ownerLabel} in the source payload — armour unresolved (never invented).`);
+      }
+
+      let ward = null;
+      if (wardPersistent.length > 0) {
+        ward = bestSaveTarget(wardPersistent.map((w) => w.value));
+        if (wardPersistent.length > 1) {
+          lines.push(`Multiple Ward saves cannot be combined — the best (${ward}+) is used; others (${[...new Set(wardPersistent.map((w) => w.value))].filter((v) => v !== ward).map((v) => `${v}+`).join(", ") || "—"}) are not added.`);
+        }
+      }
+      let regen = null;
+      if (regenValues.length > 0) {
+        regen = bestSaveTarget(regenValues.map((r) => r.value));
+        if (regenValues.length > 1) {
+          lines.push(`Multiple Regeneration sources: source states no combination rule — showing the best (${regen}+) as a flagged assumption; sources: ${regenValues.map((r) => `${defItemDisplayName(r.item)} (${r.value}+)`).join(", ")}.`);
+        }
+      }
+
+      return {
+        ownerKey, ownerLabel,
+        armour: armourUnresolved ? null : armour,
+        armourUnresolved,
+        ward,
+        regen,
+        wardConditional,
+        lines,
+        hasEvidence: hasAnyEvidence,
+        suitItem: suit ? suit.item : null,
+        shieldItem: shield,
+        bardingItem: barding,
+        explicitValue
+      };
+    }
+
+
+    function troopArmourCap(troopSlugs) {
+      // Maximum Armour Value rule: infantry/cavalry cap 2+; chariot/
+      // monster/war machine cap 3+. Keyed by verified troop-type slugs.
+      const slugs = Array.isArray(troopSlugs) ? troopSlugs : [];
+      const has = (s) => slugs.includes(s);
+      if (has("chariot") || slugs.some((s) => /chariot|monster|behemoth|war-machine|warmachine/.test(s)) ||
+          slugs.some((s) => /monstrous/.test(s) && !/cavalry/.test(s))) {
+        return 3;
+      }
+      if (slugs.length > 0) return 2;
+      return null;
+    }
+
     const armyListForm = document.getElementById("armyListForm");
     const armyListInput = document.getElementById("armyListInput");
     const originalArmyList = document.getElementById("originalArmyList");
@@ -5371,9 +6002,10 @@ Created with "Old World Builder"
         }
         return combos;
       }
-      function openBreakdownPanel(trigger, title, text) {
+      function openBreakdownPanel(trigger, title, text, metaText) {
         const wrapper = ensureRecordOverlay();
         const panel = recordPanelEl;
+        panel._recordMetaText = typeof metaText === "string" && metaText ? metaText : null;
         recordOverlayGeneration += 1;
         panel._recordGeneration = recordOverlayGeneration;
         panel._recordClosed = false;
@@ -5382,7 +6014,7 @@ Created with "Old World Builder"
         if (panel._recordTitle) panel._recordTitle.textContent = title;
         if (panel._recordIntro) { panel._recordIntro.textContent = ""; panel._recordIntro.hidden = true; }
         if (panel._recordBody) { panel._recordBody.textContent = text; panel._recordBody.hidden = false; }
-        if (panel._recordMeta) { panel._recordMeta.textContent = "Calculated from selected weapon (base-profile arithmetic)"; panel._recordMeta.hidden = false; }
+        if (panel._recordMeta) { panel._recordMeta.textContent = panel._recordMetaText || "Calculated from selected weapon (base-profile arithmetic)"; panel._recordMeta.hidden = false; }
         if (panel._recordTable) { panel._recordTable.textContent = ""; panel._recordTable.hidden = true; }
         if (panel._recordRetry) panel._recordRetry.hidden = true;
         panel._recordItem = null;
@@ -5393,6 +6025,152 @@ Created with "Old World Builder"
         setBackgroundInert(true);
         acquireRecordScrollLock();
       }
+
+      // ===================================================================
+      // Defensive characteristics (V7.12.8): baseline Armour/Ward/Regen
+      // per owner profile row, computed from verified source evidence
+      // only (explicit catalogue text + unit armourValue). One suit per
+      // slot (magic replaces mundane); shield/barding +1; troop-type
+      // armour caps; best applicable Ward; best Regeneration (flagged
+      // assumption — the source states no combination rule); conditional
+      // and single-use effects listed, never silently folded into the
+      // persistent headline. Every value is clickable with its full
+      // breakdown. Alternative configurations (rider vs mount armour on
+      // ridden monsters/chariots) stay distinct — never silently merged.
+      // ===================================================================
+      const defensivePanelId = panelId || "";
+      const defensiveRefreshers = []; // re-render callbacks (expended toggles)
+
+      function defensiveItemsForOwner(ownerItems, standardItems, mountItems) {
+        // Owner's full verified defensive-relevant armoury: selected
+        // optionals + standard catalogue (mirroring display), mount
+        // inherent items for mount owners.
+        const all = [];
+        for (const it of ownerItems || []) if (it && typeof it === "object") all.push(it);
+        for (const it of standardItems || []) if (it && typeof it === "object") all.push(it);
+        for (const it of mountItems || []) if (it && typeof it === "object") all.push(it);
+        return all;
+      }
+
+      function defensiveBreakdownText(def) {
+        const out = [`${def.ownerLabel}:`];
+        out.push(`Armour: ${def.armourUnresolved ? "unresolved (no verified armour evidence)" : `${def.armour}+`}.`);
+        out.push(`Ward: ${def.ward !== null ? `${def.ward}+ (persistent, best applicable)` : "none persistent"}.`);
+        out.push(`Regeneration: ${def.regen !== null ? `${def.regen}+ (best source; see notes)` : "none"}.`);
+        if (def.wardConditional.length > 0) {
+          out.push("");
+          out.push("Conditional / single-use saves (never folded into the persistent headline):");
+          for (const c of def.wardConditional) {
+            const status = c.spent ? "expended" : "available — track with its checkbox";
+          out.push(c.conditionalText
+            ? `- ${defItemDisplayName(c.item)}: ${c.value}+ Ward — CONDITIONAL (${c.conditionalText})`
+            : `- ${defItemDisplayName(c.item)}: ${c.value}+ Ward against a single wound (${status})`);
+          }
+        }
+        out.push("");
+        out.push("Calculation:");
+        for (const line of def.lines) out.push(`- ${line}`);
+        out.push("");
+        out.push("Conditions and limits: baseline armour assumes an available shield is used (weapon-dependent shield suppression is a later milestone). Conditional effects apply only as worded. Values are calculated from verified source evidence only.");
+        return out.join("\n");
+      }
+
+      function renderDefensiveStrip(defs) {
+        const section = document.createElement("section");
+        section.className = "equipment-section defensive-section";
+        const heading = document.createElement("h3");
+        heading.className = "equipment-heading";
+        heading.textContent = "Defensive";
+        heading.hidden = true;
+        section.append(heading);
+        for (const def of defs) {
+          const strip = document.createElement("p");
+          strip.className = "defensive-strip";
+          strip.setAttribute("data-defensive-owner", def.ownerKey || "");
+          const ownerSpan = document.createElement("span");
+          ownerSpan.className = "defensive-owner";
+          ownerSpan.textContent = def.ownerLabel;
+          strip.append(ownerSpan);
+          const saves = [
+            ["Armour", def.armourUnresolved ? "—" : (def.armour !== null ? `${def.armour}+` : "—"), def],
+            ["Ward", def.ward !== null ? `${def.ward}+` : "—", def],
+            ["Regen", def.regen !== null ? `${def.regen}+` : "—", def]
+          ];
+          for (const [labelText, valueText, d] of saves) {
+            const wrap = document.createElement("span");
+            wrap.className = "defensive-save";
+            const lab = document.createElement("span");
+            lab.className = "defensive-save-label";
+            lab.textContent = labelText;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "defensive-save-value" + ((labelText === "Armour" && d.armourUnresolved) || (valueText === "—" && labelText !== "Armour") ? " is-unresolved" : "");
+            btn.textContent = valueText;
+            btn.setAttribute("aria-label", `${d.ownerLabel} ${labelText}: ${valueText}. Show calculation`);
+            btn.addEventListener("click", () => {
+              openBreakdownPanel(btn, `${d.ownerLabel} — ${labelText}`, defensiveBreakdownText(d), "Calculated from verified source evidence (baseline defensive characteristics)");
+            });
+            wrap.append(lab, btn);
+            strip.append(wrap);
+          }
+          if (def.wardConditional.length > 0) {
+            const note = document.createElement("span");
+            note.className = "defensive-note";
+            note.textContent = def.wardConditional.map((c) => `${defItemDisplayName(c.item)} ${c.value}+ vs single wound${c.spent ? " (expended)" : ""}`).join(" · ");
+            strip.append(note);
+          }
+          section.append(strip);
+        }
+        return section;
+      }
+
+      // Expended control for a single-use item line: a checkbox BEFORE
+      // the (still clickable) description trigger. Toggling expends or
+      // restores ONLY the single-use effect (see refresh hook below).
+      function appendExpendedControl(container, item, ownerKey, displayName) {
+        if (!isSingleUseItem(item)) return null;
+        const key = expendedKeyFor(defensivePanelId, ownerKey, item);
+        if (!key) return null;
+        const wrap = document.createElement("span");
+        wrap.className = "expended-control";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.className = "expended-checkbox";
+        box.checked = isExpended(key);
+        box.setAttribute("aria-label", `${displayName}: mark single-use effect as expended`);
+        box.addEventListener("click", (event) => {
+          if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+        });
+        box.addEventListener("change", () => {
+          setExpended(key, box.checked);
+          refreshDefensiveStrips();
+        });
+        const lab = document.createElement("span");
+        lab.className = "expended-label";
+        lab.textContent = "Expended";
+        lab.hidden = !box.checked;
+        wrap.append(box, lab);
+        container.append(wrap);
+        return { box, lab, key };
+      }
+
+      const defensiveStrips = []; // {section, defs, refresh()}
+      function refreshDefensiveStrips() {
+        for (const entry of defensiveStrips) {
+          try { entry.refresh(); } catch { /* best-effort re-render */ }
+        }
+        refreshExpendedLineStyles();
+      }
+
+      // Items rendered as single-use lines need their expended styling
+      // refreshed when state changes (red + strikethrough).
+      const expendedLineBindings = []; // {key, apply(spent)}
+      function refreshExpendedLineStyles() {
+        for (const binding of expendedLineBindings) {
+          try { binding.apply(isExpended(binding.key)); } catch { /* ignore */ }
+        }
+      }
+
       // Inherent model ownership (V7.08.2.1 §3): rider items are those
       // in the unit-named group (or ungrouped). Items whose group names a
       // DIFFERENT model group (e.g. the inherent mount group "Barded
@@ -5574,7 +6352,23 @@ Created with "Old World Builder"
           const magicItemSpan = isClickableRecord(item)
             ? makeRecordDescriptionTrigger(item, "magic-item", `${quantityPrefixForDisplay(item)}${toDisplayTitleCase(item.text)}`)
             : (() => { const span = document.createElement("span"); span.className = "magic-item"; span.textContent = `${quantityPrefixForDisplay(item)}${toDisplayTitleCase(item.text)}`; return span; })();
+          // V7.12.8: verified single-use items get an expend checkbox
+          // BEFORE the (still clickable) description; expending spends
+          // only the single-use effect (see defensive strip refresh).
+          const expendedCtrl = appendExpendedControl(diag.wrapper, item, "rider", defItemDisplayName(item));
           diag.wrapper.append(magicItemSpan, diag.explanation);
+          if (expendedCtrl) {
+            const applySpan = (spent) => {
+              const classes = (magicItemSpan.className || "").split(/\s+/).filter(Boolean).filter((c) => c !== "single-use-expended");
+              if (spent) classes.push("single-use-expended");
+              magicItemSpan.className = classes.join(" ");
+              expendedCtrl.lab.hidden = !spent;
+              expendedCtrl.box.checked = spent;
+            };
+            const fxKey = expendedCtrl.key;
+            expendedLineBindings.push({ key: fxKey, apply: applySpan });
+            applySpan(isExpended(fxKey));
+          }
           magicLine.append(diag.wrapper);
           for (const boundLine of boundSpellSubLines(item, result.wizard && result.wizard.loreSpells)) {
             magicList.append(boundLine);
@@ -5886,6 +6680,21 @@ Created with "Old World Builder"
             const attSpan = entryData.item && isClickableRecord(entryData.item)
               ? makeRecordDescriptionTrigger(entryData.item, entryData.item.category === "magicItem" ? "magic-item" : "equipment-additional", `${entryData.quantity ? `${entryData.quantity}x ` : ""}${toDisplayTitleCase(entryData.name)}`)
               : (() => { const span = document.createElement("span"); span.className = entryData.item && entryData.item.category === "magicItem" ? "magic-item" : (entryData.item ? "equipment-additional" : "unresolved-item"); span.textContent = `${entryData.quantity ? `${entryData.quantity}x ` : ""}${toDisplayTitleCase(entryData.name)}`; return span; })();
+            if (entryData.item) {
+              const attOwnerKey = `mount:${mountRecordForAttachment ? (mountRecordForAttachment.id || mountRecordForAttachment.name || "mount") : "mount"}`;
+              const attCtrl = appendExpendedControl(attDiag.wrapper, entryData.item, attOwnerKey, defItemDisplayName(entryData.item));
+              if (attCtrl) {
+                const applyAtt = (spent) => {
+                  const classes = (attSpan.className || "").split(/\s+/).filter(Boolean).filter((c) => c !== "single-use-expended");
+                  if (spent) classes.push("single-use-expended");
+                  attSpan.className = classes.join(" ");
+                  attCtrl.lab.hidden = !spent;
+                  attCtrl.box.checked = spent;
+                };
+                expendedLineBindings.push({ key: attCtrl.key, apply: applyAtt });
+                applyAtt(isExpended(attCtrl.key));
+              }
+            }
             attDiag.wrapper.append(attSpan, attDiag.explanation);
             attLine.append(attDiag.wrapper);
             mountAttachmentEvidenceLines.push({ ownerLabel, line: attLine, isMagicAttachment, item: entryData.item || null });
@@ -6006,15 +6815,125 @@ Created with "Old World Builder"
           if (idx >= 0) registerOwnerProfile(`command:${entryData.name}`, idx);
         }
       }
-      // Characteristics first, then the combined weapon table.
+      // Defensive characteristics (V7.12.8): compute per owner from
+      // verified evidence. Rider defences come from selected items +
+      // the unit's standard catalogue (mirroring display); mount
+      // defences from the verified mount record + its attachments;
+      // command heads from their attachments. Character-owned magic
+      // shields never improve a mount (ownership flags enforce this).
+      const defensiveDefs = [];
+      const defensiveInputs = []; // {ownerKey, ownerLabel, items, ctx} retained for expend-refresh recomputation
+      try {
+        const riderSelected = (resolved.selected || []).filter((it) => it && !it.mountOwned && !it.commandOwned);
+        const selectedKeys = new Set(riderSelected.map((it) => `${it.sourceId || ""}|${it.group || ""}|${it.text || it.name || ""}`));
+        const standardNotSelected = (result.equipment || []).filter((it) => it && it.classification === "standard"
+          && !selectedKeys.has(`${it.sourceId || ""}|${it.group || ""}|${it.text || it.name || ""}`));
+        const riderTroopSlugs = (result.troopTypes || []).map((t) => t && t.slug).filter(Boolean);
+        const riderItems = defensiveItemsForOwner(riderSelected, standardNotSelected, []);
+        const riderCtx = { panelId: defensivePanelId,
+          troopSlugs: riderTroopSlugs,
+          explicitArmourValue: typeof result.armourValue === "string" ? result.armourValue : null
+        };
+        const riderLabel = result.name ? toDisplayTitleCase(result.name) : "Rider";
+        defensiveInputs.push({ ownerKey: "rider", ownerLabel: riderLabel, items: riderItems, ctx: riderCtx });
+        defensiveDefs.push(computeDefensive("rider", riderLabel, riderItems, riderCtx));
+
+        // Inherent group owners (e.g. cavalry mount rows in the unit's
+        // own profiles): items grouped under that model group.
+        for (const groupLabel of inherentGroups || []) {
+          const groupItems = riderItems.filter((it) => it.group === groupLabel);
+          if (groupItems.length === 0) continue;
+          const gCtx = { panelId: defensivePanelId, troopSlugs: riderTroopSlugs, explicitArmourValue: null };
+          const gLabel = toDisplayTitleCase(groupLabel);
+          defensiveInputs.push({ ownerKey: `group:${groupLabel}`, ownerLabel: gLabel, items: groupItems, ctx: gCtx });
+          defensiveDefs.push(computeDefensive(`group:${groupLabel}`, gLabel, groupItems, gCtx));
+        }
+
+        // Verified mount records: own defences, never rider items.
+        for (const record of consolidatedMountRecords) {
+          const mountKey = `mount:${record.id || record.name || "mount"}`;
+          const mountOwnedSelected = (resolved.selected || []).filter((it) => it && it.mountOwned
+            && ((it.mountRecordId && it.mountRecordId === record.id) || !it.mountRecordId));
+          const mountStandard = (record.equipment || []).filter((it) => it && it.classification === "standard");
+          const mountItems = defensiveItemsForOwner(mountOwnedSelected, mountStandard, []);
+          const mCtx = { panelId: defensivePanelId,
+            troopSlugs: (record.troopTypes || []).map((t) => t && t.slug).filter(Boolean),
+            explicitArmourValue: typeof record.armourValue === "string" ? record.armourValue : null
+          };
+          const mLabel = record.name ? toDisplayTitleCase(record.name) : "Mount";
+          defensiveInputs.push({ ownerKey: mountKey, ownerLabel: mLabel, items: mountItems, ctx: mCtx });
+          defensiveDefs.push(computeDefensive(mountKey, mLabel, mountItems, mCtx));
+        }
+
+        // Command heads with verified profiles: attachment defences.
+        for (const entryData of (resolved.commandSelections || [])) {
+          if (entryData.kind !== "attachment" || !entryData.item) continue;
+          const headName = entryData.ownerName || entryData.name || "Command";
+          const headItems = (resolved.selected || []).filter((it) => it && it.commandOwned);
+          const cCtx = { panelId: defensivePanelId, troopSlugs: riderTroopSlugs, explicitArmourValue: null };
+          const cLabel = toDisplayTitleCase(headName);
+          defensiveInputs.push({ ownerKey: `command:${headName}`, ownerLabel: cLabel, items: headItems, ctx: cCtx });
+          defensiveDefs.push(computeDefensive(`command:${headName}`, cLabel, headItems, cCtx));
+          break; // one command strip per panel (heads share the unit's pool)
+        }
+      } catch (defError) {
+        // Defensive computation must never break panel rendering.
+        defensiveDefs.length = 0;
+        defensiveInputs.length = 0;
+      }
+
+      // Characteristics first, then the weapon table; the defensive
+      // strip (V7.12.8) sits directly beneath characteristics and
+      // above Weapons, so it is inserted before the weapon table
+      // section once that exists.
       if (characteristicsScroll) {
         inner.insertBefore(characteristicsScroll, inner.children[1] || null);
       }
+      let combinedWeaponSection = null;
       if (pendingWeaponGroups.length > 0) {
-        const combined = renderWeaponTable(pendingWeaponGroups);
+        combinedWeaponSection = renderWeaponTable(pendingWeaponGroups);
         // Insert directly after characteristics.
         const anchor = characteristicsScroll && characteristicsScroll.nextSibling;
-        inner.insertBefore(combined, anchor || null);
+        inner.insertBefore(combinedWeaponSection, anchor || null);
+      }
+      // Render the strip only when the panel has profiles or verified
+      // defensive evidence (an entirely empty unit gets no empty block).
+      const showDefensiveStrip = defensiveDefs.length > 0
+        && (profiles.length > 0 || defensiveDefs.some((d) => d.hasEvidence));
+      if (showDefensiveStrip) {
+        try {
+          const stripSection = renderDefensiveStrip(defensiveDefs);
+          if (combinedWeaponSection && combinedWeaponSection.parentNode === inner) {
+            inner.insertBefore(stripSection, combinedWeaponSection);
+          } else {
+            const defAnchor = characteristicsScroll ? characteristicsScroll.nextSibling : null;
+            inner.insertBefore(stripSection, defAnchor || null);
+          }
+          const stripEntry = {
+            section: stripSection,
+            defs: defensiveDefs,
+            refresh() {
+              // RECOMPUTE from retained inputs so conditional/single-use
+              // notes (and partial-effect items) reflect current
+              // expended state; then swap the section in place. Always
+              // operate on the CURRENT section element (the registry
+              // entry is the source of truth after each swap).
+              const current = stripEntry.section;
+              const freshDefs = defensiveInputs.map((input) =>
+                computeDefensive(input.ownerKey, input.ownerLabel, input.items, input.ctx));
+              const rebuilt = renderDefensiveStrip(freshDefs);
+              const parent = current.parentNode;
+              if (parent) {
+                parent.insertBefore(rebuilt, current.nextSibling);
+                parent.removeChild(current);
+                stripEntry.section = rebuilt;
+              }
+            }
+          };
+          defensiveStrips.push(stripEntry);
+        } catch (stripError) {
+          // Strip rendering failure must never break the panel.
+        }
       }
       // Attach profile indices AFTER the table exists (selection state
       // is populated by renderWeaponTable), then draw brackets.
@@ -6280,7 +7199,7 @@ Created with "Old World Builder"
     // --- Copy All Debug Info (V7.08.1, Fast Mode) -------------------------
     // Built ONLY from existing lookup results + per-occurrence resolution
     // outcomes (never DOM scraping, no extra requests/resolver passes).
-    const APP_VERSION = "V7.12.7";
+    const APP_VERSION = "V7.12.8";
     const SOURCE_ORIGIN = "https://tow.whfb.app";
     function debugSourceUrl(result) {
       if (!result || typeof result.slug !== "string" || !result.slug) {
@@ -6989,6 +7908,15 @@ Created with "Old World Builder"
       pendingKnownSeed = null;
       knownSpellSelections = seed && seed.knownSpells ? seed.knownSpells : new Map();
       knownSpellFilters = seed && seed.spellFilters ? seed.spellFilters : new Map();
+      // V7.12.8: expended state is battle-persistent and is NOT cleared
+      // by ordinary reprocessing. Only merge a restore seed (update
+      // flow) — never reset here.
+      if (seed && seed.expended && typeof seed.expended === "object") {
+        for (const key of Object.keys(seed.expended)) {
+          if (seed.expended[key] === true) expendedItems.set(key, true);
+        }
+        persistExpendedItems();
+      }
       if (entries.length > 0 && typeof fetch === "function") {
         try {
           lookupResults = await lookupEntries(entries);
@@ -7053,6 +7981,8 @@ Created with "Old World Builder"
     const versionPanelNotesEl = document.getElementById("versionPanelNotes");
     const versionPanelCheckEl = document.getElementById("versionPanelCheck");
     const versionPanelCloseEl = document.getElementById("versionPanelClose");
+    const versionPanelBattleResetEl = document.getElementById("versionPanelBattleReset");
+    const versionPanelBattleNoteEl = document.getElementById("versionPanelBattleNote");
     const updateToastEl = document.getElementById("updateToast");
     const updateToastTitleEl = document.getElementById("updateToastTitle");
     const updateToastDetailEl = document.getElementById("updateToastDetail");
@@ -7200,11 +8130,19 @@ Created with "Old World Builder"
           weaponSelections.push({ panelIndex, rowKey, itemText: weaponNameTextForBox(box) });
         }
       }
+      // Expended single-use state (V7.12.8): battle-persistent in
+      // localStorage already; also ride the update capture so a
+      // V7.12.7→V7.12.8 (or later) upgrade restores it in-tab even
+      // where localStorage is unavailable. Missing field (older
+      // captures) restores as empty — backward compatible.
+      const expended = {};
+      for (const key of expendedItems.keys()) expended[key] = true;
       return {
         armyText: armyListInput && typeof armyListInput.value === "string" ? armyListInput.value : "",
         knownSpells,
         spellFilters,
         weaponSelections,
+        expended,
         expandedIndex: expandedIndex >= 0 ? expandedIndex : null
       };
     }
@@ -7227,7 +8165,8 @@ Created with "Old World Builder"
       for (const [listId, value] of Object.entries(filters)) {
         if (value === true) seedFilters.set(listId, true);
       }
-      pendingKnownSeed = { knownSpells: seedKnown, spellFilters: seedFilters };
+      const seedExpended = captured.expended && typeof captured.expended === "object" ? captured.expended : null;
+      pendingKnownSeed = { knownSpells: seedKnown, spellFilters: seedFilters, expended: seedExpended };
       // Real-DOM submission via the named handler (never mock-only
       // listener maps). The handler is async (lookup); its promise
       // resolves after showCompanionPage rebuilt the panels, so
@@ -7602,6 +8541,23 @@ Created with "Old World Builder"
       if (versionPanelCloseEl) {
         versionPanelCloseEl.addEventListener("click", closeVersionPanel);
       }
+      if (versionPanelBattleResetEl) {
+        versionPanelBattleResetEl.addEventListener("click", () => {
+          // Explicit confirmed reset: clears ALL expended tracking for
+          // the battle. Ordinary reprocessing never reaches this.
+          const proceed = typeof confirm === "function"
+            ? confirm("Start a new battle? All spent single-use items will be restored.")
+            : true;
+          if (!proceed) return;
+          resetExpendedItems();
+          if (versionPanelBattleNoteEl) {
+            versionPanelBattleNoteEl.textContent = "New battle started — all single-use items are available again.";
+          }
+          if (typeof refreshDefensiveStrips === "function") {
+            try { refreshDefensiveStrips(); } catch { /* panels re-render on next expand */ }
+          }
+        });
+      }
       if (versionPanelCheckEl) {
         versionPanelCheckEl.addEventListener("click", async () => {
           setVersionPanelStatus("Checking for updates…");
@@ -7690,7 +8646,17 @@ Created with "Old World Builder"
       restoreSessionState: (state) => restoreSessionState(state),
       setSessionHasProcessedArmy: (value) => { sessionHasProcessedArmy = Boolean(value); },
       getKnownAvailableVersion: () => knownAvailableVersion,
-      __setSessionStorageForTests: (storage) => __setSessionStorageForTests(storage)
+      __setSessionStorageForTests: (storage) => __setSessionStorageForTests(storage),
+      // V7.12.8 defensive/single-use test surface.
+      defensiveEffectsOf: (item) => defensiveEffectsOf(item),
+      computeDefensive: (ownerKey, ownerLabel, items, ctx) => computeDefensive(ownerKey, ownerLabel, items, ctx || {}),
+      isSingleUseItem: (item) => isSingleUseItem(item),
+      isFullyConsumedWhenExpended: (item) => isFullyConsumedWhenExpended(item),
+      expendedKeyFor: (panelId, ownerKey, item) => expendedKeyFor(panelId, ownerKey, item),
+      isExpended: (key) => isExpended(key),
+      setExpended: (key, value) => setExpended(key, value),
+      resetExpendedItems: () => resetExpendedItems(),
+      __setLocalStorageForTests: (storage) => { __testLocalStorageOverride = storage || null; loadExpendedItems(); }
     };
     if (typeof window !== "undefined") {
       window.__updateNotificationTestApi = __updateNotificationTestApi;
