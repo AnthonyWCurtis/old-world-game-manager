@@ -907,6 +907,42 @@
       letter-spacing: 0.06em;
     }
 
+    /* V7.12.9 cosmetics: weapon/defence tables keep stable column
+       widths (fixed layout + colgroup; values never shift columns),
+       Weapon/Profile headings left-align with their name cells. */
+    .weapon-table,
+    .defensive-table,
+    .additional-attacks-table {
+      table-layout: fixed;
+    }
+
+    .weapon-table thead th:first-child,
+    .defensive-table thead th:first-child,
+    .additional-attacks-table thead th:first-child {
+      text-align: left;
+    }
+
+    .weapon-table th,
+    .weapon-table td,
+    .defensive-table th,
+    .defensive-table td,
+    .additional-attacks-table th,
+    .additional-attacks-table td {
+      padding: 5px 7px;
+    }
+
+    /* Additional Attacks: name wraps above its info button (no overlap). */
+    .additional-attack-name-cell {
+      white-space: normal;
+      vertical-align: top;
+    }
+
+    .additional-attack-info {
+      display: inline-block;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
     .profile-table tbody th {
       color: #e9e7e1;
       font-weight: 600;
@@ -2241,6 +2277,68 @@
       }
       void lower;
       return effects;
+    }
+
+    // Weapon classification (V7.12.9): derived ONLY from verified
+    // profile evidence — the profile's range string (+ Breath Weapon
+    // segment in its special-rules text). Census-verified over all 409
+    // archive + 160 baked profiles: "Combat" → combat; inch-terminated
+    // ranges ("18\"", "12-48\"", "8D6\"") → shooting; "N/A" with a
+    // Breath Weapon segment → shooting (breath). Anything else is
+    // unclassified — shown honestly, never guessed into a bucket.
+    function classifyWeaponProfile(profile) {
+      if (!profile || typeof profile !== "object") return "unclassified";
+      const range = typeof profile.range === "string" ? profile.range.trim() : "";
+      if (range === "Combat") return "combat";
+      if (/\d"$/.test(range)) return "shooting";
+      if (range === "N/A") {
+        const rules = typeof profile.specialRulesText === "string" ? profile.specialRulesText : "";
+        const segments = rules.split(",").map((s) => s.trim().toLowerCase());
+        if (segments.some((s) => s === "breath weapon")) return "shooting";
+      }
+      return "unclassified";
+    }
+
+    // Additional Attacks (V7.12.9): Stomp Attacks / Impact Hits from
+    // verified standard special rules on unit/mount records.
+    //   - Attacks: the parenthesised expression verbatim ((D6+1) etc.)
+    //   - S: the applicable model's UNMODIFIED profile Strength
+    //     (mount row for Stomp; unit-named chassis row for chariot
+    //     Impact — never crew/draft Strength).
+    //   - AP: only from verified troop-type rule text (Thunderstomp:
+    //     behemoth Stomp AP −2). Impact Hits have NO documented AP —
+    //     shown as "—", never inherited from a combat weapon.
+    // Conditional qualifiers in the parameter (e.g. "(D6+1, Chariot
+    // only)") are preserved in the displayed expression.
+    function parseAdditionalAttackName(text) {
+      if (typeof text !== "string") return null;
+      const m = /^(Stomp Attacks|Impact Hits)\s*(\(([^)]*)\))?(.*)$/i.exec(text.trim());
+      if (!m) return null;
+      return {
+        kind: /^stomp/i.test(m[1]) ? "stomp" : "impact",
+        label: m[1],
+        attacks: m[3] ? m[3].trim() : null,
+        suffix: (m[4] || "").trim()
+      };
+    }
+
+    function stompApFromTroopTypeRules(troopTypeRules) {
+      // Bounded pattern over source troop-type rule text ONLY:
+      // "Any Stomp Attacks made by a behemoth have an Armour Piercing
+      // characteristic of -2." Generic — no troop name is hardcoded.
+      if (!Array.isArray(troopTypeRules)) return null;
+      for (const rule of troopTypeRules) {
+        const text = rule && typeof rule.descriptionText === "string" ? rule.descriptionText : "";
+        if (!text) continue;
+        const m = /stomp attacks[^.]{0,120}?armour piercing[^.]{0,60}?(-\d+)/i.exec(text);
+        if (m) return m[1];
+      }
+      return null;
+    }
+
+    function intProfileValue(profile, column) {
+      if (!profile || typeof profile[column] !== "string") return null;
+      return /^\d+$/.test(profile[column].trim()) ? profile[column].trim() : null;
     }
 
     function bestSaveTarget(values) {
@@ -4987,6 +5085,12 @@ Created with "Old World Builder"
     }
 
     function buildEntryPanel(result, panelId, selections, resolvedOutcome, entry) {
+      const defensivePanelId = panelId || ""; // hoisted (V7.12.9): command expended controls build early
+      const expendedLineBindings = []; // {key, apply(spent)} — hoisted above all call sites
+      let commandSectionRef = null;
+      let specialSectionRef = null;
+      let magicInfoSectionRef = null;
+      let unresolvedSectionRef = null;
       const panel = document.createElement("div");
       panel.className = "entry-panel";
       panel.id = panelId;
@@ -5351,6 +5455,7 @@ Created with "Old World Builder"
           && !(resolved.commandSelections || []).some((other) => other.kind === "attachment" && other.selection === candidate.selection)));
       if (commandEntries.length > 0) {
         const commandSection = document.createElement("section");
+        commandSectionRef = commandSection;
         commandSection.className = "equipment-section command-section";
         const commandList = document.createElement("ul");
         commandList.className = "equipment-list command-list";
@@ -5383,6 +5488,24 @@ Created with "Old World Builder"
             textSpan.setAttribute("aria-controls", "record-description-overlay");
             textSpan._recordPanelId = "record-description-overlay";
             wireRecordTrigger(textSpan, entryData.item);
+          }
+          // V7.12.9 P2-6: command attachments that are verified
+          // single-use get the same expended control, keyed by the
+          // command head so Defence/command lines share one state.
+          if (entryData.kind === "attachment" && entryData.item) {
+            const headNameForKey = entryData.ownerName || entryData.name || "Command";
+            const cmdCtrl = appendExpendedControl(diag.wrapper, entryData.item, `command:${headNameForKey}`, defItemDisplayName(entryData.item));
+            if (cmdCtrl) {
+              const applyCmd = (spent) => {
+                const classes = (textSpan.className || "").split(/\s+/).filter(Boolean).filter((c) => c !== "single-use-expended");
+                if (spent) classes.push("single-use-expended");
+                textSpan.className = classes.join(" ");
+                cmdCtrl.lab.hidden = !spent;
+                cmdCtrl.box.checked = spent;
+              };
+              expendedLineBindings.push({ key: cmdCtrl.key, apply: applyCmd });
+              applyCmd(isExpended(cmdCtrl.key));
+            }
           }
           diag.wrapper.append(textSpan, diag.explanation);
           entry.append(diag.wrapper);
@@ -5534,6 +5657,12 @@ Created with "Old World Builder"
             sep.textContent = ", ";
             ownerLine.append(sep);
           }
+          if (first) {
+            // V7.12.9: space after the owner label (was "Label:Item").
+            const leadSpace = document.createElement("span");
+            leadSpace.textContent = " ";
+            ownerLine.append(leadSpace);
+          }
           first = false;
           const eqItem = { ...item, category: "equipment" };
           const diagItem = { ...item, category: "mount" };
@@ -5661,22 +5790,34 @@ Created with "Old World Builder"
       // (checkbox) — selection drives dynamic characteristics only.
       const weaponSelectionState = new Map(); // rowKey -> {ownerKey, derived, checked, refresh}
       let weaponRowCounter = 0;
-      function renderWeaponTable(groups) {
+      // V7.12.9: one renderer for Shooting (Weapon|Range|S|AP|AB, no
+      // selection — shooting never interferes with melee activation)
+      // and Combat (Weapon|S|AP|AB, exclusive selection). options:
+      // {columns, withSelection, attacksByOwnerKey: Map ownerKey->A string}
+      function renderWeaponTable(groups, options) {
+        const opts = options || {};
+        const columns = Array.isArray(opts.columns) && opts.columns.length > 0 ? opts.columns : ["Weapon", "Range", "S", "AP", "AB"];
+        const withSelection = opts.withSelection !== false;
+        const headingText = typeof opts.heading === "string" && opts.heading ? opts.heading : "Weapon Characteristics";
         const weaponSection = document.createElement("section");
-        weaponSection.className = "equipment-section weapon-section";
-        const weaponHeading = document.createElement("h3");
-        weaponHeading.className = "equipment-heading";
-        weaponHeading.textContent = "Weapon Characteristics";
-        weaponSection.append(weaponHeading);
+        weaponSection.className = `equipment-section weapon-section${opts.sectionClass ? ` ${opts.sectionClass}` : ""}`;
         const scroll = document.createElement("div");
         scroll.className = "profile-scroll";
         const table = document.createElement("table");
-        table.className = "profile-table weapon-table";
+        table.className = `profile-table weapon-table${opts.tableClass ? ` ${opts.tableClass}` : ""}`;
         const caption = document.createElement("caption");
-        caption.textContent = "Weapon Characteristics";
+        caption.textContent = headingText;
         table.append(caption);
+        // V7.12.9 stable widths: Weapon flexes, numerics fixed.
+        const colgroup = document.createElement("colgroup");
+        for (const column of columns) {
+          const col = document.createElement("col");
+          col.style.width = column === "Weapon" ? "44%" : "14%";
+          colgroup.append(col);
+        }
+        table.append(colgroup);
         const headerRow = document.createElement("tr");
-        for (const column of ["Weapon", "Range", "S", "AP", "AB"]) {
+        for (const column of columns) {
           const heading = document.createElement("th");
           heading.scope = "col";
           heading.textContent = column;
@@ -5692,8 +5833,15 @@ Created with "Old World Builder"
             const ownerRow = document.createElement("tr");
             ownerRow.className = "weapon-owner-row";
             const ownerCell = document.createElement("td");
-            ownerCell.colSpan = 5;
-            ownerCell.textContent = group.label || "Weapons";
+            ownerCell.colSpan = columns.length;
+            let ownerText = group.label || "Weapons";
+            // Combat headings carry the owner's normal Attacks where
+            // supported ("Prince · 4 Attacks") — from the verified
+            // profile row, never invented.
+            const attacksText = opts.attacksByOwnerKey && group.ownerKey
+              ? opts.attacksByOwnerKey.get(group.ownerKey) : null;
+            if (attacksText) ownerText = `${ownerText} · ${attacksText} Attacks`;
+            ownerCell.textContent = ownerText;
             ownerRow.append(ownerCell);
             body.append(ownerRow);
           }
@@ -5706,21 +5854,32 @@ Created with "Old World Builder"
             weaponCell.scope = "row";
             weaponCell.className = `${hasWeaponProfiles(item) ? "equipment-offensive" : (item.category === "magicItem" ? "magic-item" : "")} weapon-name-cell`.trim();
             const multiple = group.rows.filter((candidate) => candidate.item === item).length > 1;
-            const checkbox = document.createElement("input");
-            checkbox.type = "checkbox";
-            checkbox.className = "weapon-select";
-            checkbox.setAttribute("data-weapon-select", rowKey);
-            checkbox.checked = derived != null;
-            checkbox.setAttribute("aria-label", `Select ${toDisplayTitleCase(item.text)} for calculated characteristics`);
+            let checkbox = null;
+            // V7.12.9 P2-3: unclassified rows render in Combat but carry
+            // NO selection control (honest inert display; never guessed
+            // into the exclusive-selection system or export-active set).
+            const rowClass = classifyWeaponProfile(profile);
+            if (withSelection && rowClass === "combat") {
+              checkbox = document.createElement("input");
+              checkbox.type = "checkbox";
+              checkbox.className = "weapon-select";
+              checkbox.setAttribute("data-weapon-select", rowKey);
+              checkbox.checked = derived != null;
+              checkbox.setAttribute("aria-label", `Select ${toDisplayTitleCase(item.text)} as the active weapon for calculated characteristics`);
+            }
             const nameSpan = document.createElement("span");
             nameSpan.className = "weapon-name";
             nameSpan.textContent = `${quantityPrefixForDisplay(item)}${toDisplayTitleCase(multiple && profile.name ? `${item.text} (${profile.name})` : item.text)}`;
-            weaponCell.append(checkbox, nameSpan);
+            if (checkbox) weaponCell.append(checkbox, nameSpan);
+            else weaponCell.append(nameSpan);
             const rulesNode = weaponSpecialRulesNode(profile);
             if (rulesNode) weaponCell.append(rulesNode);
             row.append(weaponCell);
-            // Range | S (original) | AP — AB handled separately below.
-            for (const value of [profile.range, profile.strength, profile.armourPiercing]) {
+            // Range (Shooting only) | S (original) | AP — AB separately.
+            const numericValues = columns.includes("Range")
+              ? [profile.range, profile.strength, profile.armourPiercing]
+              : [profile.strength, profile.armourPiercing];
+            for (const value of numericValues) {
               const cell = document.createElement("td");
               cell.textContent = weaponDisplayValue(value);
               row.append(cell);
@@ -5746,17 +5905,19 @@ Created with "Old World Builder"
             }
             row.append(abCell);
             body.append(row);
-            weaponSelectionState.set(rowKey, {
-              rowKey,
-              ownerKey: group.ownerKey || "",
-              derived: derived || null,
-              ownerInfo: ownerInfo || null,
-              item, profile,
-              checkbox,
-              row,
-              refresh: null
-            });
-            checkbox.addEventListener("change", () => applyWeaponSelection(rowKey));
+            if (withSelection && checkbox) {
+              weaponSelectionState.set(rowKey, {
+                rowKey,
+                ownerKey: group.ownerKey || "",
+                derived: derived || null,
+                ownerInfo: ownerInfo || null,
+                item, profile,
+                checkbox,
+                row,
+                refresh: null
+              });
+              checkbox.addEventListener("change", () => applyWeaponSelection(rowKey));
+            }
           }
         }
         table.append(body);
@@ -5889,15 +6050,101 @@ Created with "Old World Builder"
       }
       const ownerProfileIndexByKey = new Map();
       const activeWeaponRowByOwner = new Map(); // V7.12.6: ownerKey -> rowKey (last activated derived weapon)
+      // --- Exclusive active-weapon selection (V7.12.9) -------------------
+      // Exactly ONE active combat weapon per verified owner. Default
+      // precedence: mandatory magic weapon > Hand Weapon fallback >
+      // first derived row. Selecting an alternative overrides the
+      // fallback; deselecting returns to it. A magic combat weapon
+      // cannot be bypassed for a mundane one (no verified exception =
+      // no bypass). Owners stay independent; derivations (S/Extra
+      // Attacks brackets) follow the active row only.
+      function weaponIsMagic(state) {
+        const item = state && state.item;
+        if (!item) return false;
+        return item.category === "magicItem" && typeof item.magicType === "string" && item.magicType === "Magic Weapon";
+      }
+
+      function isHandWeaponState(state) {
+        // Fail-closed normalized name match (wcNormKey: singularises,
+        // strips trailing parens) over the item's visible name — no
+        // hardcoded unit/item exceptions beyond the generic fallback
+        // weapon the brief names.
+        const item = state && state.item;
+        if (!item) return false;
+        const candidate = typeof item.text === "string" && item.text ? item.text : (typeof item.name === "string" ? item.name : "");
+        return wcNormKey(candidate) === "hand weapon";
+      }
+
+      function defaultActiveRowForOwner(ownerKey) {
+        const states = [];
+        for (const state of weaponSelectionState.values()) {
+          if (state.ownerKey === ownerKey) states.push(state);
+        }
+        if (states.length === 0) return null;
+        const magic = states.find((s) => weaponIsMagic(s));
+        if (magic) return magic;
+        const hand = states.find((s) => isHandWeaponState(s));
+        if (hand) return hand;
+        return states.find((s) => s.derived) || states[0];
+      }
+
+      function applyExclusiveDefault(ownerKey) {
+        const chosen = defaultActiveRowForOwner(ownerKey);
+        if (!chosen || !chosen.checkbox) return;
+        for (const state of weaponSelectionState.values()) {
+          if (state.ownerKey !== ownerKey || !state.checkbox) continue;
+          state.checkbox.checked = state === chosen;
+        }
+        // Record the active row regardless of derivation (P1-1: a
+        // non-derived mandatory magic weapon must still block bypass;
+        // bracket code guards on `derived` separately).
+        activeWeaponRowByOwner.set(ownerKey, chosen.rowKey);
+      }
+
       function applyWeaponSelection(rowKey) {
         const state = weaponSelectionState.get(rowKey);
-        if (!state) return;
-        // Radio-style activation: checking a derived weapon makes it the
-        // owner's active weapon (alternatives never combine/max).
-        if (state.checkbox && state.checkbox.checked && state.derived) {
-          activeWeaponRowByOwner.set(state.ownerKey, rowKey);
-        } else if (activeWeaponRowByOwner.get(state.ownerKey) === rowKey) {
-          activeWeaponRowByOwner.delete(state.ownerKey);
+        if (!state || !state.checkbox) return;
+        const ownerKey = state.ownerKey;
+        if (state.checkbox.checked) {
+          // Checking a row makes it the owner's ONLY active weapon.
+          // A mundane row cannot override an active mandatory magic
+          // weapon (no verified exception = no bypass): revert.
+          const activeKey = activeWeaponRowByOwner.get(ownerKey);
+          const activeState = activeKey ? weaponSelectionState.get(activeKey) : null;
+          if (activeState && weaponIsMagic(activeState) && !weaponIsMagic(state)) {
+            state.checkbox.checked = false;
+            refreshDynamicCharacteristics();
+            return;
+          }
+          for (const other of weaponSelectionState.values()) {
+            if (other !== state && other.ownerKey === ownerKey && other.checkbox) {
+              other.checkbox.checked = false;
+            }
+          }
+          activeWeaponRowByOwner.set(ownerKey, rowKey);
+        } else {
+          // Deselected: return to the owner's default (magic weapon if
+          // present — it can never be deselected away; otherwise the
+          // Hand Weapon fallback where equipped).
+          const wasActive = activeWeaponRowByOwner.get(ownerKey) === rowKey;
+          const chosen = defaultActiveRowForOwner(ownerKey);
+          if (!wasActive && chosen && chosen !== state) {
+            // An inactive row was unchecked (already unchecked by an
+            // earlier exclusive switch): nothing to restore.
+          } else if (chosen && chosen !== state) {
+            // The active alternative was deselected: fall back.
+            if (chosen.checkbox) chosen.checkbox.checked = true;
+            activeWeaponRowByOwner.set(ownerKey, chosen.rowKey);
+          } else if (chosen === state) {
+            // The default itself was deselected: the exclusivity
+            // invariant ("exactly one active per owner") re-checks it.
+            // For a mandatory magic weapon this is non-bypassable; for
+            // the Hand Weapon fallback the active weapon is restored.
+            state.checkbox.checked = true;
+            activeWeaponRowByOwner.set(ownerKey, rowKey);
+          } else {
+            activeWeaponRowByOwner.delete(ownerKey);
+          }
         }
         refreshDynamicCharacteristics();
       }
@@ -6027,6 +6274,135 @@ Created with "Old World Builder"
       }
 
       // ===================================================================
+      // Additional Attacks (V7.12.9): Stomp Attacks / Impact Hits from
+      // verified standard special rules. Independent of weapon
+      // selection; never consume the model's normal Attacks. S is the
+      // applicable model's unmodified profile Strength (mount row for
+      // Stomp; unit-named row for chariot Impact). AP only from
+      // troop-type rule text (Thunderstomp); Impact AP is undocumented
+      // in source — shown as "—", never inherited from a weapon.
+      // ===================================================================
+      function additionalAttackRows() {
+        const rows = [];
+        const seen = new Set();
+        const pushFrom = (specials, ownerLabel, strengthProfile, troopTypeRules, apContext) => {
+          for (const item of specials || []) {
+            if (!item || typeof item !== "object") continue;
+            const rawText = typeof item.text === "string" && item.text ? item.text : (typeof item.name === "string" ? item.name : "");
+            const parsed = parseAdditionalAttackName(rawText);
+            if (!parsed) continue;
+            const dedupeKey = `${ownerLabel}|${item.sourceId || parsed.label}|${parsed.attacks || ""}`;
+            if (seen.has(dedupeKey)) continue;
+            seen.add(dedupeKey);
+            let strength = null;
+            let strengthSource = null;
+            if (strengthProfile) {
+              const sVal = intProfileValue(strengthProfile, "S");
+              if (sVal !== null) { strength = sVal; strengthSource = strengthProfile.Name || ownerLabel; }
+            }
+            let ap = null;
+            let apSource = null;
+            if (parsed.kind === "stomp") {
+              const fromTT = stompApFromTroopTypeRules(troopTypeRules);
+              if (fromTT !== null) { ap = fromTT; apSource = "Thunderstomp (troop-type rule)"; }
+            }
+            void apContext;
+            rows.push({
+              kind: parsed.kind,
+              label: parsed.label,
+              attacks: parsed.attacks,
+              suffix: parsed.suffix,
+              strength, strengthSource,
+              ap, apSource,
+              ownerLabel,
+              item
+            });
+          }
+        };
+        // Mount-record sources (Stomp belongs to the mount; FAQ: chariot
+        // beasts or the chariot itself for beasts-less chariots).
+        for (const record of consolidatedMountRecords) {
+          const mountProfile = (record.unitProfile || []).find((p) => p && intProfileValue(p, "S") !== null);
+          pushFrom(record.specialRules, record.name || "Mount", mountProfile || null, record.troopTypeRules, null);
+        }
+        // Unit-record sources: Impact Hits live on chariot units;
+        // Stomp may also be inherent. Strength row = the profile row
+        // NAMED for the unit itself (chassis), never crew/draft rows.
+        // No unit-named row => S unresolved (never another row's S).
+        const unitNamedProfile = (profiles || []).find((p) => p && wcNormKey(p.Name || "") === wcNormKey(result.name || ""));
+        pushFrom(result.specialRules, result.name || "Unit", unitNamedProfile || null, result.troopTypeRules, null);
+        return rows;
+      }
+
+      function renderAdditionalAttacks(rows) {
+        if (!rows || rows.length === 0) return null;
+        const section = document.createElement("section");
+        section.className = "equipment-section additional-attacks-section";
+        const scroll = document.createElement("div");
+        scroll.className = "profile-scroll";
+        const table = document.createElement("table");
+        table.className = "profile-table additional-attacks-table";
+        const caption = document.createElement("caption");
+        caption.textContent = "Additional Attacks";
+        table.append(caption);
+        const thead = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        for (const column of ["Attack", "A", "S", "AP"]) {
+          const heading = document.createElement("th");
+          heading.scope = "col";
+          heading.textContent = column;
+          headerRow.append(heading);
+        }
+        thead.append(headerRow);
+        table.append(thead);
+        const body = document.createElement("tbody");
+        for (const rowData of rows) {
+          const row = document.createElement("tr");
+          row.setAttribute("data-additional-attack", rowData.kind);
+          const nameCell = document.createElement("th");
+          nameCell.scope = "row";
+          nameCell.className = "additional-attack-name-cell";
+          const displayName = rowData.kind === "stomp"
+            ? `Stomp Attacks${rowData.attacks ? ` (${rowData.attacks})` : ""}`
+            : `Impact Hits${rowData.attacks ? ` (${rowData.attacks})` : ""}`;
+          const nameSpan = document.createElement("span");
+          nameSpan.className = "additional-attack-name";
+          nameSpan.textContent = `${toDisplayTitleCase(rowData.ownerLabel)}: ${displayName}${rowData.suffix ? ` ${rowData.suffix}` : ""}`;
+          nameCell.append(nameSpan);
+          const descBtn = document.createElement("button");
+          descBtn.type = "button";
+          descBtn.className = "defensive-save-value additional-attack-info";
+          descBtn.textContent = "ⓘ";
+          descBtn.setAttribute("aria-label", `${displayName} — show source rule`);
+          descBtn.addEventListener("click", () => {
+            const textBits = [];
+            if (rowData.item && typeof rowData.item.descriptionText === "string") textBits.push(rowData.item.descriptionText);
+            textBits.push(`Strength: ${rowData.strength !== null ? `${rowData.strength} (unmodified ${rowData.strengthSource || rowData.ownerLabel} Strength)` : "unresolved (no verified profile Strength)"}.`);
+            textBits.push(`AP: ${rowData.ap !== null ? `${rowData.ap} (from ${rowData.apSource})` : "none documented in source"}.`);
+            if (rowData.kind === "stomp") textBits.push("Attacks must be made last, after all other attacks; the model must be in base contact. Thunderstomp cannot be used against a monster.");
+            else textBits.push("Impact Hits are made by a charging model that moved 3\" or more and is in base contact; resolved before challenges. No charging control in this build (later milestone).");
+            openBreakdownPanel(descBtn, displayName, textBits.join("\n\n"), "Additional Attacks — verified source rule (independent of normal weapons)");
+          });
+          nameCell.append(descBtn);
+          row.append(nameCell);
+          const attacksCell = document.createElement("td");
+          attacksCell.textContent = rowData.attacks !== null ? rowData.attacks : "—";
+          row.append(attacksCell);
+          const sCell = document.createElement("td");
+          sCell.textContent = rowData.strength !== null ? rowData.strength : "—";
+          row.append(sCell);
+          const apCell = document.createElement("td");
+          apCell.textContent = rowData.ap !== null ? rowData.ap : "—";
+          row.append(apCell);
+          body.append(row);
+        }
+        table.append(body);
+        scroll.append(table);
+        section.append(scroll);
+        return section;
+      }
+
+      // ===================================================================
       // Defensive characteristics (V7.12.8): baseline Armour/Ward/Regen
       // per owner profile row, computed from verified source evidence
       // only (explicit catalogue text + unit armourValue). One suit per
@@ -6038,7 +6414,6 @@ Created with "Old World Builder"
       // breakdown. Alternative configurations (rider vs mount armour on
       // ridden monsters/chariots) stay distinct — never silently merged.
       // ===================================================================
-      const defensivePanelId = panelId || "";
       const defensiveRefreshers = []; // re-render callbacks (expended toggles)
 
       function defensiveItemsForOwner(ownerItems, standardItems, mountItems) {
@@ -6075,51 +6450,114 @@ Created with "Old World Builder"
         return out.join("\n");
       }
 
+      // V7.12.9: Defence is now an aligned table (Profile | Armour |
+      // Ward | Regen) — the brief's layout. The legacy strip classes
+      // (defensive-strip / defensive-save-value / data-defensive-owner)
+      // are retained on rows/cells so tests and expended refresh keep
+      // working; single-use defensive effects get their own control
+      // lines directly beneath the table, sharing the exact expended
+      // state with the Magic Items lines (same keys, same bindings).
       function renderDefensiveStrip(defs) {
         const section = document.createElement("section");
         section.className = "equipment-section defensive-section";
-        const heading = document.createElement("h3");
-        heading.className = "equipment-heading";
-        heading.textContent = "Defensive";
-        heading.hidden = true;
-        section.append(heading);
+        const scroll = document.createElement("div");
+        scroll.className = "profile-scroll";
+        const table = document.createElement("table");
+        table.className = "profile-table defensive-table";
+        const caption = document.createElement("caption");
+        caption.textContent = "Defence";
+        table.append(caption);
+        const defColgroup = document.createElement("colgroup");
+        for (const column of ["Profile", "Armour", "Ward", "Regen"]) {
+          const col = document.createElement("col");
+          col.style.width = column === "Profile" ? "40%" : "20%";
+          defColgroup.append(col);
+        }
+        table.append(defColgroup);
+        const thead = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        for (const column of ["Profile", "Armour", "Ward", "Regen"]) {
+          const heading = document.createElement("th");
+          heading.scope = "col";
+          heading.textContent = column;
+          headerRow.append(heading);
+        }
+        thead.append(headerRow);
+        table.append(thead);
+        const body = document.createElement("tbody");
         for (const def of defs) {
-          const strip = document.createElement("p");
-          strip.className = "defensive-strip";
-          strip.setAttribute("data-defensive-owner", def.ownerKey || "");
-          const ownerSpan = document.createElement("span");
-          ownerSpan.className = "defensive-owner";
-          ownerSpan.textContent = def.ownerLabel;
-          strip.append(ownerSpan);
+          const row = document.createElement("tr");
+          row.className = "defensive-strip";
+          row.setAttribute("data-defensive-owner", def.ownerKey || "");
+          const ownerCell = document.createElement("th");
+          ownerCell.scope = "row";
+          ownerCell.className = "defensive-owner";
+          ownerCell.textContent = def.ownerLabel;
+          row.append(ownerCell);
           const saves = [
-            ["Armour", def.armourUnresolved ? "—" : (def.armour !== null ? `${def.armour}+` : "—"), def],
-            ["Ward", def.ward !== null ? `${def.ward}+` : "—", def],
-            ["Regen", def.regen !== null ? `${def.regen}+` : "—", def]
+            ["Armour", def.armourUnresolved ? "—" : (def.armour !== null ? `${def.armour}+` : "—")],
+            ["Ward", def.ward !== null ? `${def.ward}+` : "—"],
+            ["Regen", def.regen !== null ? `${def.regen}+` : "—"]
           ];
-          for (const [labelText, valueText, d] of saves) {
-            const wrap = document.createElement("span");
-            wrap.className = "defensive-save";
-            const lab = document.createElement("span");
-            lab.className = "defensive-save-label";
-            lab.textContent = labelText;
+          for (const [labelText, valueText] of saves) {
+            const cell = document.createElement("td");
+            cell.className = "defensive-save";
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "defensive-save-value" + ((labelText === "Armour" && d.armourUnresolved) || (valueText === "—" && labelText !== "Armour") ? " is-unresolved" : "");
+            btn.className = "defensive-save-value" + ((labelText === "Armour" && def.armourUnresolved) || (valueText === "—" && labelText !== "Armour") ? " is-unresolved" : "");
             btn.textContent = valueText;
-            btn.setAttribute("aria-label", `${d.ownerLabel} ${labelText}: ${valueText}. Show calculation`);
+            btn.setAttribute("aria-label", `${def.ownerLabel} ${labelText}: ${valueText}. Show calculation`);
             btn.addEventListener("click", () => {
-              openBreakdownPanel(btn, `${d.ownerLabel} — ${labelText}`, defensiveBreakdownText(d), "Calculated from verified source evidence (baseline defensive characteristics)");
+              openBreakdownPanel(btn, `${def.ownerLabel} — ${labelText}`, defensiveBreakdownText(def), "Calculated from verified source evidence (baseline defensive characteristics)");
             });
-            wrap.append(lab, btn);
-            strip.append(wrap);
+            cell.append(btn);
+            row.append(cell);
           }
-          if (def.wardConditional.length > 0) {
-            const note = document.createElement("span");
-            note.className = "defensive-note";
-            note.textContent = def.wardConditional.map((c) => `${defItemDisplayName(c.item)} ${c.value}+ vs single wound${c.spent ? " (expended)" : ""}`).join(" · ");
-            strip.append(note);
+          body.append(row);
+        }
+        table.append(body);
+        scroll.append(table);
+        section.append(scroll);
+
+        // Single-use defensive effects directly beneath the table:
+        // one control line per conditional ward source, sharing the
+        // exact expended key/state with its Magic Items line.
+        const singleUseLines = [];
+        for (const def of defs) {
+          for (const cond of def.wardConditional || []) {
+            if (cond.conditionalText) continue; // qualified-conditional (not single-use tracked)
+            singleUseLines.push({ def, cond });
           }
-          section.append(strip);
+        }
+        if (singleUseLines.length > 0) {
+          const list = document.createElement("ul");
+          list.className = "equipment-list defensive-single-use-list";
+          for (const { def, cond } of singleUseLines) {
+            const li = document.createElement("li");
+            li.className = "equipment-line";
+            const wrap = document.createElement("span");
+            wrap.className = "defensive-single-use-line";
+            const ctrl = appendExpendedControl(wrap, cond.item, def.ownerKey, defItemDisplayName(cond.item));
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "magic-item";
+            nameSpan.textContent = `${defItemDisplayName(cond.item)}: ${cond.value}+ Ward against a single wound`;
+            wrap.append(nameSpan);
+            li.append(wrap);
+            list.append(li);
+            if (ctrl) {
+              const applyLine = (spent) => {
+                const classes = (nameSpan.className || "").split(/\s+/).filter(Boolean).filter((c) => c !== "single-use-expended");
+                if (spent) classes.push("single-use-expended");
+                nameSpan.className = classes.join(" ");
+                ctrl.lab.hidden = !spent;
+                ctrl.box.checked = spent;
+              };
+              expendedLineBindings.push({ key: ctrl.key, apply: applyLine });
+              applyLine(isExpended(ctrl.key));
+            }
+            void li;
+          }
+          section.append(list);
         }
         return section;
       }
@@ -6164,10 +6602,16 @@ Created with "Old World Builder"
 
       // Items rendered as single-use lines need their expended styling
       // refreshed when state changes (red + strikethrough).
-      const expendedLineBindings = []; // {key, apply(spent)}
       function refreshExpendedLineStyles() {
-        for (const binding of expendedLineBindings) {
-          try { binding.apply(isExpended(binding.key)); } catch { /* ignore */ }
+        // Prune bindings whose elements were detached by a Defence
+        // rebuild (Reviewer P3-9: bounded growth in long sessions).
+        for (let i = expendedLineBindings.length - 1; i >= 0; i -= 1) {
+          const binding = expendedLineBindings[i];
+          try {
+            binding.apply(isExpended(binding.key));
+          } catch {
+            expendedLineBindings.splice(i, 1);
+          }
         }
       }
 
@@ -6219,6 +6663,7 @@ Created with "Old World Builder"
       }
 
       const specialSection = document.createElement("section");
+      specialSectionRef = specialSection;
       specialSection.className = "equipment-section";
 
       // Replacement semantics: a matched selected rule suppresses the standard
@@ -6391,6 +6836,7 @@ Created with "Old World Builder"
       const magicEntries = (resolved.magicSelections || []);
       if (magicEntries.length > 0) {
         const magicInfoSection = document.createElement("section");
+        magicInfoSectionRef = magicInfoSection;
         magicInfoSection.className = "equipment-section wizard-section";
         const magicInfoList = document.createElement("ul");
         magicInfoList.className = "equipment-list magic-info-list";
@@ -6745,6 +7191,7 @@ Created with "Old World Builder"
 
       if (unmatchedSelections.length > 0) {
         const unresolvedSection = document.createElement("section");
+        unresolvedSectionRef = unresolvedSection;
         unresolvedSection.className = "equipment-section unresolved-section";
         const unresolvedHeading = document.createElement("h3");
         unresolvedHeading.className = "equipment-heading";
@@ -6882,35 +7329,86 @@ Created with "Old World Builder"
         defensiveInputs.length = 0;
       }
 
-      // Characteristics first, then the weapon table; the defensive
-      // strip (V7.12.8) sits directly beneath characteristics and
-      // above Weapons, so it is inserted before the weapon table
-      // section once that exists.
-      if (characteristicsScroll) {
-        inner.insertBefore(characteristicsScroll, inner.children[1] || null);
+      // --- Battle profile assembly (V7.12.9) ---------------------------
+      // Mandated section order: Characteristics, Magic, Shooting,
+      // Combat, Additional Attacks, Defence, Equipment, Special Rules,
+      // Magic Items, Command (+ unresolved last). Sections are built
+      // above as before; here we (1) partition weapons into Shooting /
+      // Combat by verified classification, (2) render Additional
+      // Attacks, (3) apply exclusive-default weapon selection, then
+      // (4) collect-then-append every built section in order (explicit
+      // detach first — the mock harness's append does not reparent).
+      const shootingGroups = [];
+      const combatGroups = [];
+      for (const group of pendingWeaponGroups) {
+        const shootingRows = [];
+        const combatRows = [];
+        for (const row of group.rows || []) {
+          const cls = classifyWeaponProfile(row.profile);
+          if (cls === "shooting") shootingRows.push(row);
+          else combatRows.push(row); // combat + unclassified (honest, untagged)
+        }
+        if (shootingRows.length > 0) shootingGroups.push({ ...group, rows: shootingRows });
+        if (combatRows.length > 0) combatGroups.push({ ...group, rows: combatRows });
       }
-      let combinedWeaponSection = null;
-      if (pendingWeaponGroups.length > 0) {
-        combinedWeaponSection = renderWeaponTable(pendingWeaponGroups);
-        // Insert directly after characteristics.
-        const anchor = characteristicsScroll && characteristicsScroll.nextSibling;
-        inner.insertBefore(combinedWeaponSection, anchor || null);
+      // Owner Attacks for Combat headings: verified profile row A.
+      const attacksByOwnerKey = new Map();
+      for (const [ownerKey, profileIndex] of ownerProfileIndexByKey.entries()) {
+        if (profileIndex === undefined || profileIndex < 0) continue;
+        const profile = profiles[profileIndex];
+        const aVal = profile ? intProfileValue(profile, "A") : null;
+        if (aVal !== null) attacksByOwnerKey.set(ownerKey, aVal);
       }
-      // Render the strip only when the panel has profiles or verified
-      // defensive evidence (an entirely empty unit gets no empty block).
-      const showDefensiveStrip = defensiveDefs.length > 0
+      let shootingSection = null;
+      let combatSection = null;
+      let additionalSection = null;
+      try {
+        if (shootingGroups.length > 0) {
+          shootingSection = renderWeaponTable(shootingGroups, {
+            heading: "Shooting",
+            columns: ["Weapon", "Range", "S", "AP", "AB"],
+            withSelection: false,
+            sectionClass: "shooting-section",
+            tableClass: "shooting-table"
+          });
+        }
+        if (combatGroups.length > 0) {
+          combatSection = renderWeaponTable(combatGroups, {
+            heading: "Combat",
+            columns: ["Weapon", "S", "AP", "AB"],
+            withSelection: true,
+            sectionClass: "combat-section",
+            tableClass: "combat-table",
+            attacksByOwnerKey
+          });
+        }
+      } catch (weaponError) {
+        // Weapon section failure must never break the panel.
+        shootingSection = null;
+        combatSection = null;
+      }
+      try {
+        additionalSection = renderAdditionalAttacks(additionalAttackRows());
+      } catch (additionalError) {
+        additionalSection = null;
+      }
+      // Exclusive defaults: exactly one active combat weapon per owner
+      // (magic weapon > Hand Weapon fallback > first derived).
+      const weaponOwnerKeys = new Set();
+      for (const state of weaponSelectionState.values()) weaponOwnerKeys.add(state.ownerKey);
+      for (const ownerKey of weaponOwnerKeys) applyExclusiveDefault(ownerKey);
+
+      // Defence: built now, INSERTED by the ordered assembly below.
+      // Render only when the panel has profiles or verified evidence
+      // (an entirely empty unit gets no empty block).
+      const showDefence = defensiveDefs.length > 0
         && (profiles.length > 0 || defensiveDefs.some((d) => d.hasEvidence));
-      if (showDefensiveStrip) {
+      let defenceSection = null;
+      if (showDefence) {
         try {
-          const stripSection = renderDefensiveStrip(defensiveDefs);
-          if (combinedWeaponSection && combinedWeaponSection.parentNode === inner) {
-            inner.insertBefore(stripSection, combinedWeaponSection);
-          } else {
-            const defAnchor = characteristicsScroll ? characteristicsScroll.nextSibling : null;
-            inner.insertBefore(stripSection, defAnchor || null);
-          }
+          defenceSection = renderDefensiveStrip(defensiveDefs);
           const stripEntry = {
-            section: stripSection,
+            section: defenceSection,
             defs: defensiveDefs,
             refresh() {
               // RECOMPUTE from retained inputs so conditional/single-use
@@ -6932,15 +7430,57 @@ Created with "Old World Builder"
           };
           defensiveStrips.push(stripEntry);
         } catch (stripError) {
-          // Strip rendering failure must never break the panel.
+          // Defence rendering failure must never break the panel.
+          defenceSection = null;
         }
       }
-      // Attach profile indices AFTER the table exists (selection state
+
+      // Attach profile indices AFTER the tables exist (selection state
       // is populated by renderWeaponTable), then draw brackets.
       for (const state of weaponSelectionState.values()) {
         state.ownerProfileIndex = ownerProfileIndexByKey.get(state.ownerKey);
       }
       refreshDynamicCharacteristics();
+
+      // Ordered assembly: header stays first (never re-appended);
+      // every other built section is detached and appended in the
+      // mandated order. Sections never appended during build (empty
+      // Equipment/Magic Items created late by mount relocation) are
+      // included only when they actually exist in `inner`.
+      const orderedSections = [
+        characteristicsScroll,
+        magicInfoSectionRef,
+        shootingSection,
+        combatSection,
+        additionalSection,
+        defenceSection,
+        equipmentSection,
+        specialSectionRef,
+        magicItemsSectionRef,
+        commandSectionRef,
+        unresolvedSectionRef
+      ];
+      // Sections built inline during panel construction were appended
+      // only when they have content (empty Equipment/Magic Items are
+      // deliberately left unappended). Preserve that: reposition-only
+      // for those; always-append for the always-visible blocks
+      // (characteristics / shooting / combat / additional / defence)
+      // which are built detached by design.
+      const alwaysAppend = new Set([characteristicsScroll, shootingSection, combatSection, additionalSection, defenceSection]);
+      for (const sectionEl of orderedSections) {
+        if (!sectionEl) continue;
+        const wasAppended = sectionEl.parentNode === inner;
+        if (!wasAppended && !alwaysAppend.has(sectionEl)) continue;
+        if (sectionEl.parentNode === inner) inner.removeChild(sectionEl);
+        else if (sectionEl.parentNode) sectionEl.parentNode.removeChild(sectionEl);
+        inner.append(sectionEl);
+      }
+      // Characteristics must sit directly under the header even when
+      // it was built detached (insertBefore anchor from V7.12.6).
+      if (characteristicsScroll && characteristicsScroll.parentNode === inner) {
+        inner.removeChild(characteristicsScroll);
+        inner.insertBefore(characteristicsScroll, inner.children[1] || null);
+      }
 
       panel.append(inner);
       return panel;
@@ -7199,7 +7739,7 @@ Created with "Old World Builder"
     // --- Copy All Debug Info (V7.08.1, Fast Mode) -------------------------
     // Built ONLY from existing lookup results + per-occurrence resolution
     // outcomes (never DOM scraping, no extra requests/resolver passes).
-    const APP_VERSION = "V7.12.8";
+    const APP_VERSION = "V7.12.9";
     const SOURCE_ORIGIN = "https://tow.whfb.app";
     function debugSourceUrl(result) {
       if (!result || typeof result.slug !== "string" || !result.slug) {
@@ -7233,7 +7773,7 @@ Created with "Old World Builder"
       if (!weaponRows || weaponRows.length === 0) {
         return null;
       }
-      const lines = weaponRows.map(({ item, profile, quantity, derived }) => {
+      const lines = weaponRows.map(({ item, profile, quantity, derived, active }) => {
         const range = weaponDisplayValue(profile.range);
         const strength = weaponDisplayValue(profile.strength);
         const ap = weaponDisplayValue(profile.armourPiercing);
@@ -7246,12 +7786,22 @@ Created with "Old World Builder"
         const profileLabel = profile && typeof profile.name === "string" && profile.name
           ? ` [profile: ${toDisplayTitleCase(profile.name)}]` : "";
         const qty = quantity ? `${quantity}x ` : "";
-        return `  - ${qty}${toDisplayTitleCase(item.text)}${profileLabel}: Range ${range}; S ${strength}${derivedText}; AP ${ap}; AB ${abText}${rules}`;
+        // V7.12.9: classification is exported honestly (range-evidenced);
+        // "active" marks the exclusive combat selection for this owner —
+        // exported rows carry it when the export caller supplied it via
+        // row.activeCombat (see buildDebugExport weapon blocks).
+        const cls = classifyWeaponProfile(profile);
+        const clsTag = cls === "shooting" ? " [shooting]" : cls === "combat" ? " [combat]" : " [unclassified]";
+        const activeTag = active ? " [active combat weapon]" : "";
+        return `  - ${qty}${toDisplayTitleCase(item.text)}${profileLabel}${clsTag}${activeTag}: Range ${range}; S ${strength}${derivedText}; AP ${ap}; AB ${abText}${rules}`;
       });
       return lines.join("\n");
     }
     function buildDebugExport(exportState, now) {
       const { input, entries, lookupResults, sharedPools, retrievalStats, outcomesByIndex, armyTotal, sectionPoints } = exportState;
+      // V7.12.9 P1-2: per-occurrence checked-weapon keys read from the
+      // live panel DOM at each loop head (declared here, before the loop).
+      let exportCheckedWeaponKeys = null;
       const lines = [];
       lines.push("# Old World Companion — Debug Info Export");
       lines.push("");
@@ -7309,6 +7859,55 @@ Created with "Old World Builder"
         const selections = entry.selections || [];
         totalSelections += selections.length;
         const block = [];
+        // V7.12.9 (P1-2): read this occurrence's ACTUAL checked combat
+        // weapons from the live panel DOM for the export active stamp.
+        exportCheckedWeaponKeys = null;
+        try {
+          // Find the panel by id property within the entries list
+          // (works in real browsers AND the vm mock, whose
+          // getElementById only knows lazily-created elements).
+          let panelEl = null;
+          const findPanelById = (node) => {
+            if (!node || typeof node !== "object" || panelEl) return;
+            if (node.id === `entry-panel-${index}`) { panelEl = node; return; }
+            const kids = node.children;
+            if (kids) for (let i = 0; i < kids.length; i += 1) findPanelById(kids[i]);
+          };
+          if (typeof document !== "undefined" && document.getElementById) {
+            const entriesRoot = document.getElementById("extractedEntries");
+            if (entriesRoot) findPanelById(entriesRoot);
+            if (!panelEl) panelEl = document.getElementById(`entry-panel-${index}`);
+          }
+          if (panelEl) {
+            const found = new Set();
+            const collectBoxes = (node) => {
+              if (!node || typeof node !== "object") return;
+              const classes = typeof node.className === "string" ? node.className.split(/\s+/) : [];
+              if (classes.includes("weapon-select") && node.checked) {
+                let rowNode = node.parentNode;
+                while (rowNode && rowNode.tagName !== "TR") rowNode = rowNode.parentNode;
+                if (rowNode) {
+                  const nameEls = [];
+                  const collectName = (n) => {
+                    if (!n || typeof n !== "object") return;
+                    const cs = typeof n.className === "string" ? n.className.split(/\s+/) : [];
+                    if (cs.includes("weapon-name")) nameEls.push(n);
+                    const kids = n.children;
+                    if (kids) for (let i = 0; i < kids.length; i += 1) collectName(kids[i]);
+                  };
+                  collectName(rowNode);
+                  if (nameEls.length > 0) found.add(exportWeaponNameKey(nameEls[0].textContent || ""));
+                }
+              }
+              const kids = node.children;
+              if (kids) for (let i = 0; i < kids.length; i += 1) collectBoxes(kids[i]);
+            };
+            collectBoxes(panelEl);
+            exportCheckedWeaponKeys = found;
+          }
+        } catch {
+          exportCheckedWeaponKeys = null;
+        }
         block.push(`### Occurrence ${(index + 1)}: ${entry.quantity ? `${entry.quantity} ` : ""}${entry.name} (${entry.section})`);
         block.push(`- Imported entry: ${entry.quantity ? `${entry.quantity} ` : ""}${entry.name} [${entry.section}]`);
         if (entry.points) {
@@ -7418,7 +8017,38 @@ Created with "Old World Builder"
           if (!mm) return null;
           return { value: ownerInfo.s + (mm[1] ? Number(mm[1]) : 0), original: expr, ownerS: ownerInfo.s, ownerNames: ownerInfo.names || [], shared: ownerInfo.shared === true };
         };
-        function weaponRowsForLocal(items, annotate) {
+        // V7.12.9 export (Reviewer P1-2): stamp the panel's ACTUAL active
+        // combat weapon, read from the live panel DOM (checked
+        // .weapon-select rows by weapon-name text, panel-scoped).
+        // Falls back to the exclusive default (magic > Hand Weapon >
+        // first derived) only when the panel is not in the DOM.
+        // (exportCheckedWeaponKeys declared at buildDebugExport top)
+        function exportWeaponNameKey(text) {
+          return String(text || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+        }
+        function stampActiveCombat(rows) {
+          const combat = (rows || []).filter((r) => classifyWeaponProfile(r.profile) === "combat");
+          if (combat.length === 0) return rows;
+          const isMagicW = (r) => r.item && r.item.category === "magicItem" && r.item.magicType === "Magic Weapon";
+          const isHand = (r) => {
+            const cand = r.item && (typeof r.item.text === "string" && r.item.text ? r.item.text : r.item.name) || "";
+            const key = exportWeaponNameKey(cand).replace(/s$/, "");
+            return key === "hand weapon";
+          };
+          let chosen = null;
+          if (exportCheckedWeaponKeys && exportCheckedWeaponKeys.size > 0) {
+            chosen = combat.find((r) => {
+              const cand = r.item && (typeof r.item.text === "string" && r.item.text ? r.item.text : r.item.name) || "";
+              return exportCheckedWeaponKeys.has(exportWeaponNameKey(cand));
+            }) || null;
+          }
+          if (!chosen) {
+            chosen = combat.find(isMagicW) || combat.find(isHand) || combat.find((r) => r.derived) || combat[0];
+          }
+          for (const r of rows) r.active = r === chosen;
+          return rows;
+        }
+        function weaponRowsForLocal(items, annotate, stampActive) {
           const rows = [];
           for (const item of items || []) {
             const loaded = weaponProfilesFor(item);
@@ -7430,11 +8060,126 @@ Created with "Old World Builder"
               }
             }
           }
-          return rows;
+          return stampActive ? stampActiveCombat(rows) : rows;
         }
 
         block.push("- Characteristics");
         block.push(debugProfilesMarkdown([...(result.unitProfile || [])], true));
+        // V7.12.9 export: Defence + Additional Attacks + expended state.
+        // Recomputed from the same resolved evidence the panel used
+        // (no DOM scraping, no extra requests); unresolved stays stated.
+        try {
+          const expIsRiderOwned = makeRiderOwnershipPredicate(result);
+          const expRiderSelected = (resolved.selected || []).filter((it) => it && !it.mountOwned && !it.commandOwned);
+          const expSelectedKeys = new Set(expRiderSelected.map((it) => `${it.sourceId || ""}|${it.group || ""}|${it.text || it.name || ""}`));
+          const expStandard = (result.equipment || []).filter((it) => it && it.classification === "standard"
+            && !expSelectedKeys.has(`${it.sourceId || ""}|${it.group || ""}|${it.text || it.name || ""}`));
+          const expTroopSlugs = (result.troopTypes || []).map((t) => t && t.slug).filter(Boolean);
+          const expPanelId = `entry-panel-${index}`;
+          const expDefFor = (ownerKey, label, items, ctx) => computeDefensive(ownerKey, label, items, { ...ctx, panelId: expPanelId });
+          const expItemsFor = (a, b, c) => [...(a || []), ...(b || []), ...(c || [])];
+          const expDefs = [];
+          expDefs.push(expDefFor("rider", result.name ? toDisplayTitleCase(result.name) : "Rider",
+            expItemsFor(expRiderSelected, expStandard, []),
+            { troopSlugs: expTroopSlugs, explicitArmourValue: typeof result.armourValue === "string" ? result.armourValue : null }));
+          const expMountRecords = [];
+          for (const outcome of resolved.selectionOutcomes || []) {
+            if (outcome.mount && outcome.code === "mount-verified") {
+              const comp = (outcome.components || []).find((c) => c.kind === "mount" && c.record);
+              if (comp && comp.record && !expMountRecords.includes(comp.record)) expMountRecords.push(comp.record);
+            }
+          }
+          for (const record of expMountRecords) {
+            const mountOwnedSelected = (resolved.selected || []).filter((it) => it && it.mountOwned
+              && ((it.mountRecordId && it.mountRecordId === record.id) || !it.mountRecordId));
+            const mountStandard = (record.equipment || []).filter((it) => it && it.classification === "standard");
+            expDefs.push(expDefFor(`mount:${record.id || record.name || "mount"}`, record.name ? toDisplayTitleCase(record.name) : "Mount",
+              expItemsFor(mountOwnedSelected, mountStandard, []),
+              { troopSlugs: (record.troopTypes || []).map((t) => t && t.slug).filter(Boolean), explicitArmourValue: typeof record.armourValue === "string" ? record.armourValue : null }));
+          }
+          const defLineFor = (d) => {
+            const armourText = d.armourUnresolved ? "unresolved (no verified armour evidence)" : `${d.armour}+`;
+            const wardText = d.ward !== null ? `${d.ward}+` : "none persistent";
+            const regenText = d.regen !== null ? `${d.regen}+` : "none";
+            return `  - ${d.ownerLabel}: Armour ${armourText}; Ward ${wardText}; Regen ${regenText}`;
+          };
+          block.push("- Defence:");
+          for (const d of expDefs) block.push(defLineFor(d));
+          for (const d of expDefs) {
+            for (const c of d.wardConditional || []) {
+              if (c.conditionalText) {
+                block.push(`  - ${d.ownerLabel} conditional: ${defItemDisplayName(c.item)} ${c.value}+ Ward — ${c.conditionalText}`);
+              } else {
+                block.push(`  - ${d.ownerLabel} single-use: ${defItemDisplayName(c.item)} ${c.value}+ Ward against a single wound (${c.spent ? "expended" : "available"})`);
+              }
+            }
+          }
+          for (const d of expDefs) {
+            for (const contributor of d.lines || []) {
+              block.push(`  - ${d.ownerLabel} calc: ${contributor}`);
+            }
+          }
+          // Additional Attacks (panel-identical derivation from records).
+          const expAdditional = [];
+          const expAdd = (specials, ownerLabel, strengthProfile, troopTypeRules) => {
+            for (const item of specials || []) {
+              const parsed = parseAdditionalAttackName(item && (typeof item.text === "string" && item.text ? item.text : item.name));
+              if (!parsed) continue;
+              let strength = null;
+              if (strengthProfile && intProfileValue(strengthProfile, "S") !== null) strength = intProfileValue(strengthProfile, "S");
+              let ap = null;
+              let apSource = null;
+              if (parsed.kind === "stomp") {
+                const fromTT = stompApFromTroopTypeRules(troopTypeRules);
+                if (fromTT !== null) { ap = fromTT; apSource = "Thunderstomp troop-type rule"; }
+              }
+              expAdditional.push({ parsed, ownerLabel, strength, strengthSource: strengthProfile ? strengthProfile.Name : null, ap, apSource, item });
+            }
+          };
+          for (const record of expMountRecords) {
+            const mp = (record.unitProfile || []).find((p) => p && intProfileValue(p, "S") !== null);
+            expAdd(record.specialRules, record.name || "Mount", mp || null, record.troopTypeRules);
+          }
+          const expNorm = (v) => String(v || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+          const expUnitNamed = (result.unitProfile || []).find((p) => p && expNorm(p.Name) === expNorm(result.name || "")) || null;
+          expAdd(result.specialRules, result.name || "Unit", expUnitNamed, result.troopTypeRules);
+          if (expAdditional.length > 0) {
+            block.push("- Additional Attacks:");
+            for (const row of expAdditional) {
+              const attName = row.parsed.kind === "stomp" ? "Stomp Attacks" : "Impact Hits";
+              block.push(`  - ${toDisplayTitleCase(row.ownerLabel)}: ${attName} (${row.parsed.attacks || "—"}); A ${row.parsed.attacks || "—"}; S ${row.strength !== null ? `${row.strength} (unmodified ${row.strengthSource || row.ownerLabel} Strength)` : "unresolved"}; AP ${row.ap !== null ? `${row.ap} (${row.apSource})` : "none documented"}`);
+            }
+          }
+          // Expended single-use state (all owners in this occurrence).
+          // Keys mirror the panel precisely (Reviewer P2-6): rider,
+          // mount:<record id>, command:<head name>.
+          const expLines = [];
+          for (const it of resolved.selected || []) {
+            if (!it || !isSingleUseItem(it)) continue;
+            let ownerKey = "rider";
+            if (it.mountOwned) {
+              const rec = expMountRecords.find((r) => r.id && it.mountRecordId && r.id === it.mountRecordId)
+                || expMountRecords.find((r) => (r.equipment || []).includes(it))
+                || expMountRecords[0];
+              ownerKey = rec ? `mount:${rec.id || rec.name || "mount"}` : "mount";
+            } else if (it.commandOwned) {
+              const cmdEntry = (resolved.commandSelections || []).find((e) => e.kind === "attachment" && e.item === it);
+              const headName = cmdEntry ? (cmdEntry.ownerName || cmdEntry.name || "Command") : "Command";
+              ownerKey = `command:${headName}`;
+            }
+            const key = expendedKeyFor(expPanelId, ownerKey, it);
+            const spent = key ? isExpended(key) : false;
+            const fully = isFullyConsumedWhenExpended(it);
+            expLines.push(`  - ${defItemDisplayName(it)} [${ownerKey}]: ${spent ? "expended" : "available"}${fully && spent ? "; fully spent (no effects apply)" : fully ? "; fully consumed when expended" : "; partial (permanent effects retained when expended)"}`);
+          }
+          if (expLines.length > 0) {
+            block.push("- Single-use tracking:");
+            for (const l of expLines) block.push(l);
+          }
+          void expIsRiderOwned;
+        } catch (exportDefError) {
+          block.push("- Defence: unresolved (calculation unavailable at export)");
+        }
         for (const outcome of resolved.selectionOutcomes || []) {
           if (outcome.mount && outcome.code === "mount-verified") {
             const mountComponent = (outcome.components || []).find((component) => component.kind === "mount" && component.record);
@@ -7462,7 +8207,7 @@ Created with "Old World Builder"
         const exportRiderAnnotate = (item) => (item.group && !exportIsRiderOwned(item))
           ? (wcGroupOwner(item.group, result.unitProfile) || wcShared(result.unitProfile))
           : wcShared(result.unitProfile);
-        const riderWeaponRows = weaponRowsForLocal((resolved.selected || []).filter((item) => (item.category === "equipment" || item.category === "magicItem") && item.mountOwned !== true && item.commandOwned !== true && exportIsRiderOwned(item)), exportRiderAnnotate);
+        const riderWeaponRows = weaponRowsForLocal((resolved.selected || []).filter((item) => (item.category === "equipment" || item.category === "magicItem") && item.mountOwned !== true && item.commandOwned !== true && exportIsRiderOwned(item)), exportRiderAnnotate, true);
         const riderWeaponsMd = debugWeaponRowsMarkdown(riderWeaponRows);
         if (riderWeaponsMd) {
           block.push(result.name ? `- Weapon Characteristics (${toDisplayTitleCase(result.name)}):` : "- Weapon Characteristics:");
@@ -7475,7 +8220,7 @@ Created with "Old World Builder"
           .map((item) => item.group))];
         for (const groupLabel of exportGroups) {
           const groupItems = (resolved.selected || []).filter((item) => item.group === groupLabel && item.mountOwned !== true && item.commandOwned !== true);
-          const groupMd = debugWeaponRowsMarkdown(weaponRowsForLocal(groupItems, () => wcGroupOwner(groupLabel, result.unitProfile) || wcShared(result.unitProfile)));
+          const groupMd = debugWeaponRowsMarkdown(weaponRowsForLocal(groupItems, () => wcGroupOwner(groupLabel, result.unitProfile) || wcShared(result.unitProfile), true));
           if (groupMd) {
             block.push(`- Weapon Characteristics (${toDisplayTitleCase(groupLabel)}):`);
             block.push(groupMd);
@@ -7552,7 +8297,7 @@ Created with "Old World Builder"
             const s = match ? wcIntS(match) : null;
             return s === null ? null : { s, shared: false, names: [match.Name] };
           };
-          const commandWeaponRows = weaponRowsForLocal(commandEntries.filter((e) => e.kind === "attachment" && e.item).map((e) => e.item), exportCommandAnnotate);
+          const commandWeaponRows = weaponRowsForLocal(commandEntries.filter((e) => e.kind === "attachment" && e.item).map((e) => e.item), exportCommandAnnotate, true);
           const cmdMd = debugWeaponRowsMarkdown(commandWeaponRows);
           if (cmdMd) {
             block.push("- Weapon Characteristics (command-owned):");
@@ -7626,7 +8371,7 @@ Created with "Old World Builder"
             const info = wcShared(rec.unitProfile);
             return info ? { ...info, names: info.names.length ? info.names : [rec.name || ""] } : null;
           };
-          const mountWeaponsMd = debugWeaponRowsMarkdown(weaponRowsForLocal(mountWeaponItems, exportMountAnnotate));
+          const mountWeaponsMd = debugWeaponRowsMarkdown(weaponRowsForLocal(mountWeaponItems, exportMountAnnotate, true));
           if (mountWeaponsMd) {
             block.push("- Weapon Characteristics (mount):");
             block.push(mountWeaponsMd);
@@ -8648,6 +9393,9 @@ Created with "Old World Builder"
       getKnownAvailableVersion: () => knownAvailableVersion,
       __setSessionStorageForTests: (storage) => __setSessionStorageForTests(storage),
       // V7.12.8 defensive/single-use test surface.
+      classifyWeaponProfile: (profile) => classifyWeaponProfile(profile),
+      parseAdditionalAttackName: (text) => parseAdditionalAttackName(text),
+      stompApFromTroopTypeRules: (rules) => stompApFromTroopTypeRules(rules),
       defensiveEffectsOf: (item) => defensiveEffectsOf(item),
       computeDefensive: (ownerKey, ownerLabel, items, ctx) => computeDefensive(ownerKey, ownerLabel, items, ctx || {}),
       isSingleUseItem: (item) => isSingleUseItem(item),
