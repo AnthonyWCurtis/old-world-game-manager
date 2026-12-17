@@ -1,4 +1,4 @@
 {
-  "version": "V7.12.10",
-  "releaseNotes": "V7.12.10 makes existing battle profiles easier to read and use: visible Shooting, Combat, Additional Attacks and Defence headings; aligned Armour, Ward and Regen columns; more room for attack names and original weapon values; and tappable combat weapon names and defence values. All calculations, matching, weapon selection rules, spell and battle state, and source descriptions are retained. Charge conditions and weapon-dependent shield effects remain deferred."
+  "version": "V7.12.11",
+  "releaseNotes": "V7.12.11 keeps the same battle profile design but stabilises the characteristics table: original statistics stay white on the first line, changed values appear in green directly beneath, and the columns and adjustment space stay fixed when switching weapons. Unit names and imported points now appear once in the expandable header. No changes to rules, calculations, matching, defensive mechanics, or battle state."
 }
