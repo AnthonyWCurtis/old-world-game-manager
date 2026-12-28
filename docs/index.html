@@ -675,47 +675,48 @@
       letter-spacing: 0.04em;
     }
 
-    .companion-topline {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      margin-bottom: 22px;
+    .companion-content h1 {
+      font-size: clamp(34px, 5vw, 46px);
+      margin-bottom: 20px;
     }
 
-    .received-badge {
+    .diag-menu {
+      position: relative;
+    }
+
+    .diag-menu-summary {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 11px;
-      border: 1px solid rgba(125, 184, 151, 0.28);
-      border-radius: 999px;
-      background: rgba(63, 125, 91, 0.12);
-      color: #a8d3b7;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      gap: 7px;
+      min-height: 43px;
+      padding: 10px 15px;
+      border: 1px solid rgba(169, 183, 200, 0.2);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.025);
+      color: #c4ccd6;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
+      cursor: pointer;
+      list-style: none;
     }
 
-    .received-badge::before {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #8bc5a0;
-      content: "";
+    .diag-menu-summary::-webkit-details-marker {
+      display: none;
     }
 
-    .companion-content h1 {
-      font-size: clamp(42px, 6vw, 58px);
+    .diag-menu-summary:hover,
+    .diag-menu-summary:focus-visible {
+      border-color: rgba(216, 184, 115, 0.55);
+      background: rgba(255, 255, 255, 0.06);
     }
 
-    .companion-intro {
-      max-width: 650px;
-      margin: 17px 0 30px;
-      color: #b5bfcc;
-      font-size: 14px;
-      line-height: 1.75;
+    .diag-menu-items {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 10px;
     }
 
     .lookup-status {
@@ -1758,14 +1759,27 @@
         padding-bottom: 18px;
       }
 
-      .companion-topline {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 14px;
+      /* Companion density: trim the workspace chrome so the first unit and
+         its characteristics are reachable in the initial phone viewport. */
+      main:has(#companionView:not([hidden])) {
+        padding-top: 22px;
       }
 
-      .companion-intro {
-        margin: 14px 0 24px;
+      .companion-content h1 {
+        font-size: 30px;
+        margin-bottom: 14px;
+      }
+
+      .list-card .card-heading {
+        min-height: 0;
+      }
+
+      .diag-menu-summary {
+        min-height: 44px;
+      }
+
+      .diag-menu-items .button-secondary {
+        width: 100%;
       }
 
       .original-text {
@@ -1824,20 +1838,20 @@
       }
 
       .known-spell-toggle {
-        width: 36px;
-        height: 36px;
-        min-width: 36px;
-        min-height: 36px;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
       }
 
       .known-spells-filter,
       .known-spells-reset {
-        min-height: 40px;
+        min-height: 44px;
       }
 
       .record-description-close,
       .record-description-retry {
-        min-height: 40px;
+        min-height: 44px;
       }
 
       button.diag-dot {
@@ -1877,6 +1891,75 @@
       .weapon-choice .weapon-select {
         width: 18px;
         height: 18px;
+      }
+    }
+
+    /* Touch-target sizing for phones and touch tablets (V7.12.9 mobile-first,
+       ported to the V7.12.11 base in V7.12.12): standalone controls reach the
+       44px guideline. Inline rule links keep their dense table layout; the
+       padding-with-negative-margin pattern is NOT used for defensive save
+       buttons: inside table cells the negative margin shrinks the row's
+       layout height while the 44px visual box overflows into the next row
+       (measured 11px hit-box overlap at 375/390 px). The V7.12.10/11 base
+       rule (.defensive-table .defensive-save-value min-height: 44px)
+       already grows the rows to fit, so no extension is needed there. */
+    @media (max-width: 768px) {
+      .button-primary,
+      .button-secondary {
+        min-height: 44px;
+      }
+
+      .brand {
+        min-height: 44px;
+      }
+
+      .version-tag {
+        min-height: 44px;
+      }
+
+      /* The inline weapon-rule list wraps at an 11px font. Its link hit
+         boxes are line-height tall, so vertical padding on wrapped lines
+         made neighbours overlap; here the raised line pitch (3.3 ≈ 36px)
+         is the tap target instead and the padding extension is removed.
+         Links outside this list keep the base 5px expansion. */
+      .weapon-special-rules-inline {
+        line-height: 3.3;
+      }
+
+      .weapon-special-rules-inline [data-record-link="true"] {
+        padding: 0;
+        margin: 0;
+      }
+
+      button.derived-char {
+        padding: 7px 6px;
+        margin: -6px -6px;
+      }
+
+      .weapon-select {
+        width: 22px;
+        height: 22px;
+        margin: 0 8px 0 0;
+        vertical-align: -6px;
+      }
+
+      .expended-checkbox {
+        width: 20px;
+        height: 20px;
+      }
+
+      .known-spell-toggle {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+      }
+
+      .known-spells-filter,
+      .known-spells-reset,
+      .record-description-close,
+      .record-description-retry {
+        min-height: 44px;
       }
     }
 
@@ -1954,20 +2037,20 @@
       </section>
 
       <section id="companionView" class="companion-content" aria-labelledby="companionTitle" hidden>
-        <div class="companion-topline">
-          <p class="eyebrow">Your workspace</p>
-          <span class="received-badge">Input received</span>
-        </div>
         <h1 id="companionTitle" tabindex="-1">Companion</h1>
-        <p class="companion-intro">The unit names recognised in your army list are shown below with their original OWB sections, checked against the live tow.whfb.app source. Your pasted list is kept available exactly as entered.</p>
 
         <section class="list-card results-card" aria-labelledby="recognisedEntriesHeading">
           <div class="card-heading">
             <h2 id="recognisedEntriesHeading">Recognised entries</h2>
             <span class="card-heading-actions">
               <span id="entryCount" class="card-hint" aria-live="polite">0 entries</span>
-              <button id="matchDiagnosticsToggle" class="button-secondary" type="button" aria-pressed="true">Match diagnostics</button>
-              <button id="copyDebugInfoButton" class="button-secondary" type="button">Copy All Debug Info</button>
+              <details id="diagnosticsMenu" class="diag-menu">
+                <summary class="diag-menu-summary">Diagnostics</summary>
+                <div class="diag-menu-items">
+                  <button id="matchDiagnosticsToggle" class="button-secondary" type="button" aria-pressed="true">Match diagnostics</button>
+                  <button id="copyDebugInfoButton" class="button-secondary" type="button">Copy All Debug Info</button>
+                </div>
+              </details>
             </span>
           </div>
           <p id="lookupStatus" class="lookup-status" role="status" hidden></p>
@@ -7883,7 +7966,7 @@ Created with "Old World Builder"
     // --- Copy All Debug Info (V7.08.1, Fast Mode) -------------------------
     // Built ONLY from existing lookup results + per-occurrence resolution
     // outcomes (never DOM scraping, no extra requests/resolver passes).
-    const APP_VERSION = "V7.12.11";
+    const APP_VERSION = "V7.12.12";
     const SOURCE_ORIGIN = "https://tow.whfb.app";
     function debugSourceUrl(result) {
       if (!result || typeof result.slug !== "string" || !result.slug) {
