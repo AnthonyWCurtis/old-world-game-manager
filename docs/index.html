@@ -2621,7 +2621,7 @@
           hasAnyEvidence = true;
           if (!barding) {
             barding = item;
-            lines.push(`${nm}: barding improves the combined model's armour by 1 (mount-worn).`);
+            lines.push(`${nm}: barding improves armour by 1 (worn by the mount).`);
           }
         }
         for (const w of fx.wards) {
@@ -2723,6 +2723,86 @@
       };
     }
 
+
+    // Mounted Model Armour (V7.12.13). Source-backed rule (identical
+    // wording in characters-and-ridden-monsters.json and
+    // characters-and-chariot-mounts.json split-profile entries):
+    // "When this model makes an Armour Save roll, it may use either
+    // the mount or the character's armour value, whichever is better."
+    // The FAQ ("If I have a character with an armour value of 6+
+    // mounted on a chariot with an armour value of 4+...") states the
+    // player CHOOSES, and that magic armour's additional benefits may
+    // make it "better" than its bare value — so the merged row shows
+    // the best evidenced armour value, keeps both sources visible,
+    // and never silently drops the rider's item effects.
+    // Scope gate: only verified chariot / monstrous-creature /
+    // behemoth / monster mounts qualify (mirrors the V7.12.6
+    // mountedCombinationBrackets gate). Cavalry is excluded — its
+    // source has no "whichever is better" rule.
+    const MOUNTED_MODEL_SLUGS = ["behemoth", "monstrous-creature", "monster", "light-chariot", "heavy-chariot", "chariot"];
+    function mountedModelRuleApplies(troopSlugs) {
+      const slugs = Array.isArray(troopSlugs) ? troopSlugs : [];
+      return slugs.some((s) => MOUNTED_MODEL_SLUGS.includes(s));
+    }
+
+    function combinedModelDefence(riderDef, mountDef, mountSlugs, riderLabel, mountLabel) {
+      // riderDef/mountDef: computeDefensive results for the same panel.
+      // Returns a def-shaped row for the merged model, or null when no
+      // rule-qualifying mount or no rider/mount armour evidence exists
+      // (fail closed — never invent a combined value).
+      if (!riderDef || !mountDef || !mountedModelRuleApplies(mountSlugs)) return null;
+      const riderValue = riderDef.armourUnresolved ? null : riderDef.armour;
+      const mountValue = mountDef.armourUnresolved ? null : mountDef.armour;
+      if (riderValue === null && mountValue === null) return null;
+      const lines = [];
+      // Maximum Armour Value (rulebook, "Regardless of the armour it
+      // wears..."): chariot/monster/war machine models are capped at
+      // 3+ — "Any bonuses, regardless of their source, that would
+      // improve a model's armour further have no effect." The rider is
+      // treated as being of the mount's sub-category of troop type
+      // (Split Profile (Ridden Monster) body), so the MOUNT's cap
+      // governs the merged model, even when the rider's own equipment
+      // would otherwise reach 2+.
+      const cap = troopArmourCap(mountSlugs);
+      let chosen = null;
+      let chosenSource = null;
+      if (riderValue !== null && (mountValue === null || riderValue <= mountValue)) { chosen = riderValue; chosenSource = riderLabel; }
+      else if (mountValue !== null) { chosen = mountValue; chosenSource = mountLabel; }
+      let capped = false;
+      if (cap !== null && chosen < cap) { capped = true; lines.push(`Maximum Armour Value rule caps ${chosenSource}-derived armour at ${cap}+ — bonuses beyond the cap have no effect.`); chosen = cap; }
+      if (chosen < 2) chosen = 2;
+      if (capped) lines.push(`${chosen}+ applies to the combined model.`);
+      else lines.push(`${chosen}+ applies to the combined model (chosen from ${chosenSource}).`);
+      if (riderValue !== null && mountValue !== null) {
+        lines.push(`Both sources are evidenced — ${riderLabel} ${riderValue}+, ${mountLabel} ${mountValue}+. The rule allows the player to choose either; the better value is shown (the player may instead choose the other).`);
+      } else {
+        lines.push(`Only one armour value is evidenced (${chosenSource}); the other model has no verified armour evidence.`);
+      }
+      lines.push("The player chooses which armour value to use; a magic armour's additional benefits may make it better than its bare value (FAQ). Rider item effects are never dropped by using the mount's value.");
+      // Persistent wards/regeneration: the split-profile rule states any
+      // special rules that apply to one element apply to the other as
+      // well, and using the mount's armour value does not forfeit other
+      // benefits conferred by the rider's items (FAQ). Conditional and
+      // single-use effects stay with their own owner rows and are
+      // never folded into this headline.
+      let ward = null;
+      if (riderDef.ward !== null) { ward = riderDef.ward; lines.push(`${riderLabel} Ward ${riderDef.ward}+ persists (special rules apply across the model; using the mount's armour keeps other benefits).`); }
+      else if (mountDef.ward !== null) { ward = mountDef.ward; lines.push(`${mountLabel} Ward ${mountDef.ward}+ persists.`); }
+      let regen = null;
+      if (riderDef.regen !== null) { regen = riderDef.regen; lines.push(`${riderLabel} Regeneration ${riderDef.regen}+ persists.`); }
+      else if (mountDef.regen !== null) { regen = mountDef.regen; lines.push(`${mountLabel} Regeneration ${mountDef.regen}+ persists.`); }
+      if (riderDef.wardConditional.length > 0) {
+        lines.push("Conditional/single-use ward effects are tracked on their own owner rows — never folded into this headline.");
+      }
+      return {
+        ownerKey: "model", ownerLabel: `${riderLabel} (mounted model)`,
+        armour: chosen, armourUnresolved: false,
+        ward, regen,
+        wardConditional: [],
+        lines, hasEvidence: true,
+        combined: { riderValue, mountValue, riderLabel, mountLabel, cap, capped }
+      };
+    }
 
     function troopArmourCap(troopSlugs) {
       // Maximum Armour Value rule: infantry/cavalry cap 2+; chariot/
@@ -7504,7 +7584,40 @@ Created with "Old World Builder"
         };
         const riderLabel = result.name ? toDisplayTitleCase(result.name) : "Rider";
         defensiveInputs.push({ ownerKey: "rider", ownerLabel: riderLabel, items: riderItems, ctx: riderCtx });
-        defensiveDefs.push(computeDefensive("rider", riderLabel, riderItems, riderCtx));
+        const riderDef = computeDefensive("rider", riderLabel, riderItems, riderCtx);
+        defensiveDefs.push(riderDef);
+
+        // Verified mount records: own defences, never rider items.
+        const mountDefs = [];
+        for (const record of consolidatedMountRecords) {
+          const mountKey = `mount:${record.id || record.name || "mount"}`;
+          const mountOwnedSelected = (resolved.selected || []).filter((it) => it && it.mountOwned
+            && ((it.mountRecordId && it.mountRecordId === record.id) || !it.mountRecordId));
+          const mountStandard = (record.equipment || []).filter((it) => it && it.classification === "standard");
+          const mountItems = defensiveItemsForOwner(mountOwnedSelected, mountStandard, []);
+          const mountSlugs = (record.troopTypes || []).map((t) => t && t.slug).filter(Boolean);
+          const mCtx = { panelId: defensivePanelId,
+            troopSlugs: mountSlugs,
+            explicitArmourValue: typeof record.armourValue === "string" ? record.armourValue : null
+          };
+          const mLabel = record.name ? toDisplayTitleCase(record.name) : "Mount";
+          defensiveInputs.push({ ownerKey: mountKey, ownerLabel: mLabel, items: mountItems, ctx: mCtx });
+          const mountDef = computeDefensive(mountKey, mLabel, mountItems, mCtx);
+          defensiveDefs.push(mountDef);
+          mountDefs.push({ key: mountKey, def: mountDef, slugs: mountSlugs, label: mLabel });
+        }
+        // Mounted Model Armour (V7.12.13): one merged row per qualifying
+        // mount (chariot/monster/behemoth), computed by the shared
+        // resolver so panel and debug export stay identical. Cavalry
+        // mounts never produce a model row. Fail closed: no qualifying
+        // mount or no evidenced armour value on either model → no row.
+        // Model rows have no own defensiveInputs entry; the strip's
+        // refresh() recomputes them from the fresh rider/mount defs.
+        for (const { def: mountDef, slugs, label } of mountDefs) {
+          const modelDef = combinedModelDefence(riderDef, mountDef, slugs, riderLabel, label);
+          if (!modelDef) continue;
+          defensiveDefs.push(modelDef);
+        }
 
         // Inherent group owners (e.g. cavalry mount rows in the unit's
         // own profiles): items grouped under that model group.
@@ -7515,22 +7628,6 @@ Created with "Old World Builder"
           const gLabel = toDisplayTitleCase(groupLabel);
           defensiveInputs.push({ ownerKey: `group:${groupLabel}`, ownerLabel: gLabel, items: groupItems, ctx: gCtx });
           defensiveDefs.push(computeDefensive(`group:${groupLabel}`, gLabel, groupItems, gCtx));
-        }
-
-        // Verified mount records: own defences, never rider items.
-        for (const record of consolidatedMountRecords) {
-          const mountKey = `mount:${record.id || record.name || "mount"}`;
-          const mountOwnedSelected = (resolved.selected || []).filter((it) => it && it.mountOwned
-            && ((it.mountRecordId && it.mountRecordId === record.id) || !it.mountRecordId));
-          const mountStandard = (record.equipment || []).filter((it) => it && it.classification === "standard");
-          const mountItems = defensiveItemsForOwner(mountOwnedSelected, mountStandard, []);
-          const mCtx = { panelId: defensivePanelId,
-            troopSlugs: (record.troopTypes || []).map((t) => t && t.slug).filter(Boolean),
-            explicitArmourValue: typeof record.armourValue === "string" ? record.armourValue : null
-          };
-          const mLabel = record.name ? toDisplayTitleCase(record.name) : "Mount";
-          defensiveInputs.push({ ownerKey: mountKey, ownerLabel: mLabel, items: mountItems, ctx: mCtx });
-          defensiveDefs.push(computeDefensive(mountKey, mLabel, mountItems, mCtx));
         }
 
         // Command heads with verified profiles: attachment defences.
@@ -7640,6 +7737,27 @@ Created with "Old World Builder"
               const current = stripEntry.section;
               const freshDefs = defensiveInputs.map((input) =>
                 computeDefensive(input.ownerKey, input.ownerLabel, input.items, input.ctx));
+              // Mounted Model rows have no own input; recompute them
+              // from the fresh rider/mount defs so refresh stays
+              // consistent with the initial render (V7.12.13). They
+              // are inserted directly after the mount rows, mirroring
+              // the initial build order.
+              const freshRider = freshDefs.find((d) => d.ownerKey === "rider");
+              const modelRows = [];
+              for (const { key: mountKey, slugs, label } of mountDefs) {
+                const freshMount = freshDefs.find((d) => d.ownerKey === mountKey);
+                const modelDef = freshRider && freshMount
+                  ? combinedModelDefence(freshRider, freshMount, slugs, freshRider.ownerLabel, label)
+                  : null;
+                if (modelDef) modelRows.push(modelDef);
+              }
+              if (modelRows.length > 0) {
+                let lastMountIdx = -1;
+                for (let i = 0; i < freshDefs.length; i++) {
+                  if (freshDefs[i].ownerKey.startsWith("mount:")) lastMountIdx = i;
+                }
+                freshDefs.splice(lastMountIdx + 1, 0, ...modelRows);
+              }
               const rebuilt = renderDefensiveStrip(freshDefs);
               const parent = current.parentNode;
               if (parent) {
@@ -7966,7 +8084,7 @@ Created with "Old World Builder"
     // --- Copy All Debug Info (V7.08.1, Fast Mode) -------------------------
     // Built ONLY from existing lookup results + per-occurrence resolution
     // outcomes (never DOM scraping, no extra requests/resolver passes).
-    const APP_VERSION = "V7.12.12";
+    const APP_VERSION = "V7.12.13";
     const SOURCE_ORIGIN = "https://tow.whfb.app";
     function debugSourceUrl(result) {
       if (!result || typeof result.slug !== "string" || !result.slug) {
@@ -8316,13 +8434,26 @@ Created with "Old World Builder"
               if (comp && comp.record && !expMountRecords.includes(comp.record)) expMountRecords.push(comp.record);
             }
           }
+          const expMountMeta = [];
           for (const record of expMountRecords) {
             const mountOwnedSelected = (resolved.selected || []).filter((it) => it && it.mountOwned
               && ((it.mountRecordId && it.mountRecordId === record.id) || !it.mountRecordId));
             const mountStandard = (record.equipment || []).filter((it) => it && it.classification === "standard");
-            expDefs.push(expDefFor(`mount:${record.id || record.name || "mount"}`, record.name ? toDisplayTitleCase(record.name) : "Mount",
+            const mSlugs = (record.troopTypes || []).map((t) => t && t.slug).filter(Boolean);
+            const mLabel = record.name ? toDisplayTitleCase(record.name) : "Mount";
+            expDefs.push(expDefFor(`mount:${record.id || record.name || "mount"}`, mLabel,
               expItemsFor(mountOwnedSelected, mountStandard, []),
-              { troopSlugs: (record.troopTypes || []).map((t) => t && t.slug).filter(Boolean), explicitArmourValue: typeof record.armourValue === "string" ? record.armourValue : null }));
+              { troopSlugs: mSlugs, explicitArmourValue: typeof record.armourValue === "string" ? record.armourValue : null }));
+            expMountMeta.push({ def: expDefs[expDefs.length - 1], slugs: mSlugs, label: mLabel });
+          }
+          // Mounted Model Armour: same shared resolver as the panel, so
+          // export and interface can never diverge (fail closed: no row
+          // when no qualifying mount or no evidenced armour value).
+          const expRiderDef = expDefs[0];
+          for (const { def: mountDef, slugs, label } of expMountMeta) {
+            const modelDef = combinedModelDefence(expRiderDef, mountDef, slugs,
+              expRiderDef.ownerLabel, label);
+            if (modelDef) expDefs.push(modelDef);
           }
           const defLineFor = (d) => {
             const armourText = d.armourUnresolved ? "unresolved (no verified armour evidence)" : `${d.armour}+`;
@@ -9625,6 +9756,10 @@ Created with "Old World Builder"
       stompApFromTroopTypeRules: (rules) => stompApFromTroopTypeRules(rules),
       defensiveEffectsOf: (item) => defensiveEffectsOf(item),
       computeDefensive: (ownerKey, ownerLabel, items, ctx) => computeDefensive(ownerKey, ownerLabel, items, ctx || {}),
+      // V7.12.13 Mounted Model Armour resolver test surface.
+      mountedModelRuleApplies: (troopSlugs) => mountedModelRuleApplies(troopSlugs),
+      combinedModelDefence: (riderDef, mountDef, mountSlugs, riderLabel, mountLabel) =>
+        combinedModelDefence(riderDef, mountDef, mountSlugs, riderLabel, mountLabel),
       isSingleUseItem: (item) => isSingleUseItem(item),
       isFullyConsumedWhenExpended: (item) => isFullyConsumedWhenExpended(item),
       expendedKeyFor: (panelId, ownerKey, item) => expendedKeyFor(panelId, ownerKey, item),
