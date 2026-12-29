@@ -1,262 +1,180 @@
-const recognisedArmySections = new Set([
+// V8.00.6 army-list parser (standalone; no V7 code).
+// Objective: from a pasted Old World Builder army list, return unit
+// names, quantities, explicitly imported points, the original army
+// section and retained subordinate selection lines for each unit,
+// in original paste order, plus declared army and section totals
+// where reliably identifiable. Duplicate occurrences stay as
+// independent entries, selections included.
+// Points are retained exactly as supplied (digit strings, commas
+// stripped). They are never multiplied, calculated or verified.
+// Missing or malformed points are represented as null (unknown),
+// never as zero. A supplied zero is retained as "0".
+
+const RECOGNISED_SECTIONS = new Set([
   "characters",
   "core units",
   "special units",
   "rare units"
 ]);
 
-// Linear heading scan (Stage B): index walks only — NO backtracking-
-// prone regex on user input. 1+ leading '+' markers make a line
-// heading-like; the name is the text up to the matching '+' run (or
-// end of line); trailing text after closing markers is ignored.
-function stripPointsBracket(text) {
-  // Linear trailing-bracket strip: optional "[<number>]" or
-  // "[<number> pts|points]" at end (whitespace tolerant).
-  let end = text.length;
-  while (end > 0 && (text[end - 1] === " " || text[end - 1] === "\t")) end -= 1;
-  if (end === 0 || text[end - 1] !== "]") {
-    return text.trim();
+// Split a trailing "[...]" bracket from a line.
+// Returns { points, hasBracket, text } where points is a plain digit
+// string for a well-formed value (including "0"), or null when the
+// bracket is present but malformed, or when there is no bracket.
+function splitTrailingBracket(line) {
+  const match = line.match(/^(.*?)\s*\[([^\]]*)\]\s*$/);
+  if (!match) {
+    return { points: null, hasBracket: false, text: line };
   }
-  let open = end - 2;
-  while (open >= 0 && text[open] !== "[") open -= 1;
-  if (open < 0) {
-    return text.trim();
-  }
-  const inner = text.slice(open + 1, end - 1).trim().toLowerCase();
-  // Validate inner shape linearly: digits/commas/dot, optional pts.
-  let i = 0;
-  let digits = 0;
-  while (i < inner.length && ((inner[i] >= "0" && inner[i] <= "9") || inner[i] === "," || inner[i] === ".")) {
-    if (inner[i] >= "0" && inner[i] <= "9") digits += 1;
-    i += 1;
-  }
-  if (digits === 0) {
-    return text.trim();
-  }
-  while (i < inner.length && (inner[i] === " " || inner[i] === "\t")) i += 1;
-  const rest = inner.slice(i);
-  if (rest === "" || rest === "pt" || rest === "pts" || rest === "point" || rest === "points") {
-    return text.slice(0, open).trim();
-  }
-  return text.trim();
-}
-
-// Strict thousands-grouping validation for the raw numeric run
-// (V7.11.1 hardening): ungrouped digits ("1995") OR 1-3 leading digits then
-// one or more ",###" groups ("1,995", "12,345,678") are valid; anything
-// else ("1,99,5", ",100", "100,", "1,,000", "1234,567") is malformed.
-function hasValidCommaGrouping(raw) {
-  if (!raw.includes(",")) {
-    return raw.length > 0;
-  }
-  const groups = raw.split(",");
-  if (groups[0].length < 1 || groups[0].length > 3) {
-    return false;
-  }
-  for (let g = 1; g < groups.length; g += 1) {
-    if (groups[g].length !== 3) {
-      return false;
-    }
-  }
-  return true;
-}
-
-// Linear trailing-points extraction (Stage A): returns the comma-stripped
-// digit STRING from a trailing "[<digits>]" / "[<digits> pts|...]" bracket,
-// or null. Integer-only: a '.' anywhere in the numeric part invalidates
-// (stripPointsBracket still strips dotted brackets for name-cleaning, but
-// they yield NO points). No regex, no Number() — zero-padding preserved.
-function extractTrailingPoints(text) {
-  let end = text.length;
-  while (end > 0 && (text[end - 1] === " " || text[end - 1] === "\t")) end -= 1;
-  if (end === 0 || text[end - 1] !== "]") {
-    return null;
-  }
-  let open = end - 2;
-  while (open >= 0 && text[open] !== "[") open -= 1;
-  if (open < 0) {
-    return null;
-  }
-  const inner = text.slice(open + 1, end - 1).trim().toLowerCase();
-  // Numeric run: digits/commas only, validated as EITHER ungrouped digits
-  // OR strict thousands grouping (1-3 digits, then ",###" groups of 3).
-  // Malformed grouping ("1,99,5", ",100", "100,") yields null (absent,
-  // never zero-guessed). Linear scan — still no regex on user input.
-  let i = 0;
-  let digits = "";
-  let rawNumeric = "";
-  while (i < inner.length && ((inner[i] >= "0" && inner[i] <= "9") || inner[i] === ",")) {
-    rawNumeric += inner[i];
-    if (inner[i] !== ",") digits += inner[i];
-    i += 1;
-  }
-  if (digits.length === 0 || !hasValidCommaGrouping(rawNumeric)) {
-    return null;
-  }
-  while (i < inner.length && (inner[i] === " " || inner[i] === "\t")) i += 1;
-  const rest = inner.slice(i);
-  if (rest === "" || rest === "pt" || rest === "pts" || rest === "point" || rest === "points") {
-    return digits;
-  }
-  return null;
-}
-
-function parseSectionHeading(line) {
-  const trimmedLine = line.trim();
-  if (!trimmedLine) {
-    return undefined;
-  }
-
-  let start = 0;
-  while (start < trimmedLine.length && trimmedLine[start] === "+") start += 1;
-  const hasHeadingMarkers = start > 0;
-
-  let sectionName;
+  const inner = match[2].trim();
+  const digits = inner.match(/^([\d,]+)\s*(?:pts?|points?)?$/i);
   let points = null;
-  if (hasHeadingMarkers) {
-    let nameEnd = start;
-    while (nameEnd < trimmedLine.length && trimmedLine[nameEnd] !== "+") nameEnd += 1;
-    const nameSlice = trimmedLine.slice(start, nameEnd).trim();
-    sectionName = stripPointsBracket(nameSlice);
-    // Points come from the heading-name slice only — never text after
-    // the closing '+' markers.
-    points = extractTrailingPoints(nameSlice);
-  } else {
-    sectionName = stripPointsBracket(trimmedLine);
+  if (digits) {
+    const cleaned = digits[1].replace(/,/g, "");
+    points = cleaned.length > 0 ? cleaned : null;
   }
-
-  if (recognisedArmySections.has(sectionName.toLowerCase())) {
-    return { section: sectionName, points };
-  }
-
-  return hasHeadingMarkers ? null : undefined;
+  return { points, hasBracket: true, text: match[1].trim() };
 }
 
-function getArmySectionHeading(line) {
-  const parsed = parseSectionHeading(line);
-  if (parsed === undefined || parsed === null) {
-    return parsed;
-  }
-  return parsed.section;
+// Trailing "[N]" or "[N pts|points]" bracket (whitespace tolerant).
+// Returns the digit string with commas stripped, or null when the line
+// does not end with a valid points bracket.
+function trailingBracketDigits(line) {
+  return splitTrailingBracket(line).points;
 }
 
-function isArmyTotalOrFooter(line) {
-  return /^(?:(?:army\s+)?(?:grand\s+)?total|total\s+(?:points?|pts?)|(?:points?|pts?)\s+total)\b/i.test(line)
-    || /^\d[\d,]*\s*(?:pts?|points?)$/i.test(line)
+// Leading quantity: "10 ", "1,000 ", "10x " or "10 x " prefix on a name.
+function splitLeadingQuantity(name) {
+  const match = name.match(/^([\d][\d,]*)(?:\s*x)?\s+(.+)$/i);
+  if (!match) return { quantity: null, name: name };
+  return { quantity: match[1].replace(/,/g, ""), name: match[2].trim() };
+}
+
+function isSectionHeading(line) {
+  return /^\+/.test(line);
+}
+
+function isSelectionBullet(line) {
+  return /^-+\s/.test(line) || /^\*(\s+|$)/.test(line);
+}
+
+function isRuleSeparator(line) {
+  return /^={3,}$/.test(line) || /^_{3,}$/.test(line) || /^-{3,}$/.test(line);
+}
+
+function isFooterLine(line) {
+  return /^(?:army\s+)?(?:grand\s+)?total\b/i.test(line)
     || /^(?:exported|generated|created|made)\s+(?:by|with|from)\b/i.test(line)
     || /^old\s+world\s+builder\b/i.test(line)
-    || /^www\.oldworldbuilder\b/i.test(line)
-    || /^(?:https?:\/\/|www\.)\S+$/i.test(line)
-    || /^\[\s*(?:https?:\/\/|www\.)[^\]]+\s*\]$/i.test(line)
-    || /^\[[^\]]+\]\(\s*(?:https?:\/\/|www\.)[^)]+\s*\)$/i.test(line);
+    || /^https?:\/\/\S+$/i.test(line)
+    || /^\[\s*https?:\/\/\S+\s*\]$/i.test(line);
 }
 
-function parseArmyListWithDiagnostics(input) {
-  if (typeof input !== "string" || input.trim().length === 0) {
-    return { entries: [], skippedHeadingLines: 0, armyTotal: null, sectionPoints: [] };
-  }
+function isExplicitTotalLine(line) {
+  return /^(?:army\s+)?(?:grand\s+)?total\b/i.test(line);
+}
 
-  const entries = [];
-  let currentSection = null;
-  let activeEntry = null;
-  let skippedHeadingLines = 0;
-  let armyTotal = null;
-  const sectionPoints = [];
-  // Army total is captured ONLY from pre-first-heading title lines; the
-  // first heading-like line (recognised or not) stops capture forever.
-  // In-section/footer "Total" lines are never army totals.
-  let seenAnyHeading = false;
-
-  for (const rawLine of input.split(/\r\n|\n|\r/)) {
-    const parsedHeading = parseSectionHeading(rawLine);
-    if (parsedHeading !== undefined) {
-      seenAnyHeading = true;
-      // Unrecognised heading-like lines (null) are counted; following
-      // content lines drop silently per existing semantics.
-      if (parsedHeading === null) {
-        skippedHeadingLines += 1;
-        currentSection = null;
-      } else {
-        currentSection = parsedHeading.section;
-        if (parsedHeading.points !== null) {
-          sectionPoints.push({ section: parsedHeading.section, points: parsedHeading.points });
-        }
-      }
-      activeEntry = null;
-      continue;
-    }
-
-    if (!seenAnyHeading && armyTotal === null) {
-      const titlePoints = extractTrailingPoints(rawLine.trim());
-      if (titlePoints !== null) {
-        armyTotal = titlePoints;
-      }
-    }
-
-    if (!currentSection) {
-      continue;
-    }
-
-    const line = rawLine.trim();
-    if (!line || /^(?:={3,}|_{3,})$/.test(line)) {
-      continue;
-    }
-
-    // Subordinate-selection bullets (both OWB representations): canonical
-    // hyphen runs AND asterisk bullets. An asterisk bullet requires the
-    // marker to LEAD the trimmed line followed by whitespace or EOL —
-    // inline asterisks in names ("Dragon *Star*") and glued forms
-    // ("*StarNoSpace") are never selections. Parent/child association is
-    // identical for both (activeEntry + same section), as before.
-    const selectionMatch = line.match(/^-+\s*(.*)$/) || line.match(/^\*(?:\s+(.*)|\s*)$/);
-    if (selectionMatch) {
-      if (activeEntry && activeEntry.section === currentSection) {
-        const selection = (selectionMatch[1] || "").trim();
-        if (selection) {
-          if (!activeEntry.selections) {
-            activeEntry.selections = [];
-          }
-          activeEntry.selections.push(selection);
-        }
-      }
-      continue;
-    }
-
-    if (isArmyTotalOrFooter(line)) {
-      continue;
-    }
-
-    const withoutPoints = stripPointsBracket(line);
-    const quantityMatch = withoutPoints.match(/^(\d[\d,]*)(?:\s*x)?\s+(.+)$/i);
-    const name = (quantityMatch ? quantityMatch[2] : withoutPoints).trim();
-    const quantity = quantityMatch ? quantityMatch[1].replace(/,/g, "") : undefined;
-    // Points from the ORIGINAL line (unit-line total); selection lines
-    // never reach here, so bracket attachments are never read as points.
-    const points = extractTrailingPoints(line);
-
-    if (name) {
-      const entry = { name, section: currentSection };
-      if (quantity) {
-        entry.quantity = quantity;
-      }
-      if (points !== null) {
-        // raw trailing bracket as imported (unit-line total), never divided by quantity
-        entry.points = points;
-      }
-      entries.push(entry);
-      activeEntry = entry;
-    }
-  }
-
-  return { entries, skippedHeadingLines, armyTotal, sectionPoints };
+// Points value declared by an explicit total line, in bracket form
+// ("Grand Total [200 pts]") or after a colon ("Total: 200 pts") or
+// as a trailing amount ("Army Total 200 pts"). Null when malformed
+// or absent.
+function declaredTotalPoints(line) {
+  const bracketPoints = trailingBracketDigits(line);
+  if (bracketPoints !== null) return bracketPoints;
+  const match = line.match(/[:\s]([\d,]+)\s*(?:pts?|points?)?\s*$/i);
+  if (!match) return null;
+  const cleaned = match[1].replace(/,/g, "");
+  return cleaned.length > 0 ? cleaned : null;
 }
 
 function parseArmyList(input) {
-  // Compat shape: plain entries array (Node deepStrictEqual compares
-  // own enumerable props on arrays, so NO property may be attached).
-  return parseArmyListWithDiagnostics(input).entries;
+  const entries = [];
+  const sectionTotals = [];
+  let armyPoints = null;
+  if (typeof input !== "string") {
+    return { entries, armyPoints, sectionTotals };
+  }
+
+  let inSection = false;
+  let currentSection = null;
+  let lastEntry = null;
+  for (const rawLine of input.split(/\r\n|\n|\r/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    if (isSectionHeading(line)) {
+      // "++ Characters [1000 pts] ++" opens a section; any other
+      // heading-like line closes the current one.
+      const headingText = line.replace(/^\++/, "").replace(/\++\s*$/, "").trim();
+      const heading = splitTrailingBracket(headingText);
+      const name = heading.text.replace(/\[[\d,]+\s*(?:pts?|points?)?\s*\]\s*$/i, "").trim();
+      inSection = RECOGNISED_SECTIONS.has(name.toLowerCase());
+      currentSection = inSection ? name : null;
+      lastEntry = null;
+      if (inSection) {
+        sectionTotals.push({ section: name, points: heading.points });
+      }
+      continue;
+    }
+
+    if (isExplicitTotalLine(line)) {
+      // A labelled total is the most reliable army total. A valid
+      // declared value replaces an earlier header-derived value.
+      const declared = declaredTotalPoints(line);
+      if (declared !== null) armyPoints = declared;
+      lastEntry = null;
+      continue;
+    }
+
+    if (!inSection) {
+      // Before the first recognised section, a bracketed header line
+      // (for example "Twin Star of Avelorn [1995 pts]") declares the
+      // army total. It is not a unit entry.
+      if (armyPoints === null) {
+        const headerPoints = trailingBracketDigits(line);
+        if (headerPoints !== null && !isRuleSeparator(line)) {
+          armyPoints = headerPoints;
+        }
+      }
+      continue;
+    }
+    if (isRuleSeparator(line)) {
+      lastEntry = null;
+      continue;
+    }
+    if (isSelectionBullet(line)) {
+      // Retain the selection verbatim (marker stripped only) under
+      // the most recent unit in this section. Orphan bullets with
+      // no owning unit are dropped, never attached elsewhere.
+      const text = line.replace(/^(?:-+\s+|\*\s+)/, "").trim();
+      if (lastEntry !== null && text) {
+        lastEntry.selections.push(text);
+      }
+      continue;
+    }
+    if (isFooterLine(line)) {
+      lastEntry = null;
+      continue;
+    }
+
+    // Unit lines inside a recognised section: a trailing bracket
+    // supplies imported points (null when malformed); a line with
+    // no bracket has unknown points. Lines without a bracket are
+    // only taken as units under the same exclusions above.
+    const bracket = splitTrailingBracket(line);
+    const withoutBracket = bracket.hasBracket ? bracket.text : line;
+    const { quantity, name } = splitLeadingQuantity(withoutBracket);
+    if (!name) continue;
+
+    const entry = { name, section: currentSection, selections: [] };
+    if (quantity !== null) entry.quantity = quantity;
+    entry.points = bracket.points;
+    entries.push(entry);
+    lastEntry = entry;
+  }
+  return { entries, armyPoints, sectionTotals };
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { parseArmyList, parseArmyListWithDiagnostics, getArmySectionHeading, extractTrailingPoints };
+  module.exports = { parseArmyList };
 }
